@@ -1,6 +1,7 @@
 """Generate synthetic Foley and a synchronized browser trace from two physics runs."""
 
 import argparse
+import hashlib
 import json
 import subprocess
 from pathlib import Path
@@ -118,6 +119,10 @@ def main():
     def ffmpeg(*options):
         subprocess.run(["ffmpeg", "-loglevel", "error", "-y", *options], check=True)
 
+    from .film import compose
+
+    frames = args.run / "composition"
+    camera = compose(args.run, trace, frames, state)
     ffmpeg(
         "-framerate",
         str(FPS),
@@ -125,6 +130,8 @@ def main():
         frames / "%04d.png",
         "-i",
         args.run / "mix.wav",
+        "-t",
+        str(DURATION),
         "-c:v",
         "libx264",
         "-crf",
@@ -139,7 +146,7 @@ def main():
         "160k",
         out / "cycle.mp4",
     )
-    ffmpeg("-i", frames / "0027.png", "-q:v", "2", out / "cover.jpg")
+    ffmpeg("-i", frames / "0030.png", "-q:v", "2", out / "cover.jpg")
     with TemporaryDirectory() as folder:
         ffmpeg(
             "-framerate",
@@ -147,7 +154,9 @@ def main():
             "-i",
             frames / "%04d.png",
             "-vf",
-            "fps=8,scale=768:-2:flags=lanczos",
+            "fps=8,scale=1056:-2:flags=lanczos",
+            "-t",
+            str(DURATION),
             Path(folder) / "%03d.png",
         )
         subprocess.run(
@@ -166,6 +175,12 @@ def main():
             ],
             check=True,
         )
+
+    camera["sha256"] = {
+        name: hashlib.sha256((out / name).read_bytes()).hexdigest()
+        for name in ("trace.json", "cycle.mp4", "cover.jpg", "loop.webp")
+    }
+    (out / "robotcam.json").write_text(json.dumps(camera, separators=(",", ":"), allow_nan=False) + "\n")
 
 
 if __name__ == "__main__":

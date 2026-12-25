@@ -1,10 +1,26 @@
 # OpenArm contact simulation
 
-[Play the study](https://williamqiuzy.github.io/robotic-auscultation/) · [Video with sound](https://williamqiuzy.github.io/robotic-auscultation/assets/contact/cycle.mp4) · [Synchronized measurements](assets/contact/trace.json) · [Architecture](assets/architecture.svg)
+[Play the study](https://williamqiuzy.github.io/robotic-auscultation/) · [Video with sound](https://williamqiuzy.github.io/robotic-auscultation/assets/contact/cycle.mp4) · [Synchronized measurements](assets/contact/trace.json) · [RobotCam data](assets/contact/robotcam.json) · [Architecture](assets/architecture.svg)
 
-Watch the gap close between the probe and the shirt. As the back moves, the controller adjusts the wrist to keep the spring near 8 mm of compression. Toggle **Overlay open loop** to compare the measured force curves. The video always shows feedback control. Click **Sound off** to enable synthesized sound, drag the waveform to seek or click **1×** for half or quarter speed.
+Watch the gap close between the probe and the shirt. As the back moves, the controller adjusts the wrist to keep the spring near 8 mm of compression. Toggle **Overlay open loop** to compare the measured force curves. The video always shows feedback control. Click **Sound off** to enable synthesized sound, drag the timeline to seek or click **1×** for half or quarter speed.
 
 The browser plays a rendered simulation. The [interactive viewer](#interactive-viewer) runs the seven-joint dynamics again and lets you orbit the scene. Both are separate from the [GPT-6.3 supervisor](astra_native_supervisor_v1.md), [agent replay](ASTRA.md) and [original Isaac Sim comparison](history.html#rebuilt-comparison). No part of this study connects to hardware, queries a model, uses patient recordings or measures clinical performance.
+
+## What RobotCam measures
+
+The opening shot shows the fixed sensor on its bracket. **External** follows the arm. **RGB** and **Depth** show the same 640 × 360 pinhole camera. A single 1920 × 1080 video contains all three views and the synthetic audio. Switching views crops that frame without seeking, decoding a second movie or changing the audio clock. Pause and use the frame buttons to inspect the transition.
+
+| Time | First surface at the brackets | What to inspect |
+|---|---|---|
+| 0.000 s | Shirt, 505 mm | The brackets follow a prescribed point on the moving back. |
+| 1.625 s | Tool, 445 mm | **See occlusion** pauses on the first blocked frame. Contact has not started. |
+| 8.583 s | Shirt, 501 mm | **See return** pauses on the first clear frame during retraction. |
+
+**Geometry.** The [archived RobotCam](../sim/camera_framing_20260923/recommended_camera.json) supplies the optics and orientation. The [adapter](../demo/contact/robotcam.py) checks the source hash, scales the original intrinsics by one third, rotates the bench axes by −90° about Z and translates the camera to preserve the projected framing of the archived L3 point. The seated scene has a different world origin and subject. The name L3 supplies a framing reference only.
+
+**Depth.** Coordinates in the optical frame point right, down and forward. The readout is the first surface's optical Z at the pixel containing the projected point. It never estimates the hidden back behind the probe. The colored depth image uses a fixed scale from 0.2 to 0.7 m, with darker colors beyond it. The simulated sensor uses aligned, ideal projections. It does not model stereo matching, lens distortion or sensor noise. Mesh identity from a ray intersection determines visibility. The controller receives no camera measurements.
+
+**Verification.** At each of 240 frames the compositor compares the float depth pass to 24 scene intersections across the image and one at the site. A missing value or discrepancy over 1 mm stops the build. The published run's maximum difference across 6,000 samples was 0.0162 mm. This tests the renderer and projection against the same geometry. It says nothing about physical sensor accuracy. The [JSON](assets/contact/robotcam.json) records camera parameters, panel bounds, file checksums, validation statistics and one projected site, visibility flag and first depth per frame. Frame indices start at zero and the movie counter starts at one.
 
 ## What was compared
 
@@ -41,6 +57,8 @@ python3.11 -m venv "$STUDY/env"
 python -m pip install -r demo/contact/requirements.txt
 ```
 
+On the tested Apple Silicon machine, pip downloaded the CPython 3.11 wheel of `bpy==4.5.18`. Its internal `WHEEL` metadata reports `cp39`, so `pip check` flags the platform. A fresh Python 3.11 environment imported Blender 4.5.18 LTS and rendered the sensor and external passes at frame 39. To test your installation, run both render commands below with `--frames 39` before rendering the full movie.
+
 A quick numerical smoke test runs without external geometry. It uses a **flat plane** and cannot reproduce the clothed-surface table.
 
 ```sh
@@ -71,17 +89,20 @@ python -m demo.contact.subject "$STUDY/subject" "$STUDY/back.npy" --viewer-asset
 mjpython -m demo.contact.viewer "$STUDY/viewer" "$STUDY/openarm"
 ```
 
-Drag to orbit. Press **C** for the contact camera and **F** to switch feedback for the next cycle. The overlay shows the current solver time, force and travel. Use `--cycles 1` to exit automatically or `--snapshot "$STUDY/hold.png"` to render one frame. If the macOS launcher cannot find otool and the standalone Command Line Tools are installed, prefix the command with `DEVELOPER_DIR=/Library/Developer/CommandLineTools`. The viewer is silent. Use the rendered movie for synthesized sound.
+Drag to orbit. Press **V** to switch between the fixed RobotCam and exterior, **C** to alternate the wide and close exterior views and **F** to switch feedback for the next cycle. Use `--sensor` to start in RobotCam. The interactive view matches the sensor pose and vertical field of view but uses square pixels and the current window aspect ratio. Use the rendered sensor passes for pixel measurements. The overlay shows the current solver time, force and travel. Use `--cycles 1` to exit automatically or `--snapshot "$STUDY/hold.png"` to render one frame. If the macOS launcher cannot find otool and the standalone Command Line Tools are installed, prefix the command with `DEVELOPER_DIR=/Library/Developer/CommandLineTools`. The viewer is silent. Use the rendered movie for synthesized sound.
 
 ### Generate the paired runs and movie
 
 ```sh
 python -m demo.contact.simulate "$STUDY/feedback" --surface "$STUDY/back.npy"
 python -m demo.contact.simulate "$STUDY/open" --surface "$STUDY/back.npy" --open-loop
+python -m demo.contact.render "$STUDY/feedback" "$STUDY/openarm" "$STUDY/subject" --sensor --metal
 python -m demo.contact.render "$STUDY/feedback" "$STUDY/openarm" "$STUDY/subject" --metal
 python -m demo.contact.produce "$STUDY/feedback" "$STUDY/open" --output "$STUDY/movie"
 ```
 
-Omit `--metal` for CPU rendering. Use `--frames 0 70 120 210` for a preview. For the table, repeat the two simulation commands with `--amplitude-mm` set to 0, 1.25, 2.5 or 3.75 and use fresh output directories. The solver writes `state.npy` with columns for seconds, newtons, travel in meters, surface offset in meters, tool XYZ in meters and seven joint angles in radians. Rendering and audio encoding can vary with the device and codec build.
+Both render passes read the same solver states. Run both for the full sequence before encoding. Omit `--metal` for CPU rendering. Use `--frames 0 39 120 206` on both render commands for a preview. The sensor pass uses six samples per pixel and the external pass uses eight. Keep the intermediate EXR files, source images and geometry outside the repository. The public bundle consists of `cycle.mp4`, `cover.jpg`, `loop.webp`, `trace.json` and `robotcam.json`.
+
+For the table, repeat the two simulation commands with `--amplitude-mm` set to 0, 1.25, 2.5 or 3.75 and use fresh output directories. The solver writes `state.npy` with columns for seconds, newtons, travel in meters, surface offset in meters, tool XYZ in meters and seven joint angles in radians. Rendering and audio encoding can vary with the device and codec build.
 
 The source for the architecture diagram is [draw_architecture.py](../auscultation/scripts/qc/draw_architecture.py). Run `python auscultation/scripts/qc/draw_architecture.py` to regenerate SVG and PNG.

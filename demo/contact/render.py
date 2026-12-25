@@ -1,6 +1,7 @@
 """Render the saved MuJoCo states using Blender Cycles and official OpenArm CAD."""
 
 import argparse
+import json
 import math
 import xml.etree.ElementTree as ET
 from pathlib import Path
@@ -9,8 +10,10 @@ import bpy
 import collada
 import mujoco as mj
 import numpy as np
+from bpy_extras.object_utils import world_to_camera_view
 from mathutils import Matrix, Vector
 
+from .robotcam import WIDTH, RobotCam
 from .simulate import CENTER, FPS, HZ, TARGET, URDF
 from .subject import coords, dress, patch, seated
 
@@ -113,7 +116,13 @@ def arm(assets):
                 faces = p.vertex_index
                 if np.prod(scale) < 0:
                     faces = faces[:, ::-1]
-                mesh(name, (p.vertex * scale + offset).tolist(), faces.tolist(), mat, link)
+                mesh(
+                    name,
+                    (p.vertex * scale + offset).tolist(),
+                    faces.tolist(),
+                    mat,
+                    link,
+                )
     return links
 
 
@@ -132,7 +141,13 @@ def tool(wrist):
         cylinder((side * 0.023, 0, 0.136), 0.003, 0.048, steel, parent=wrist)
     spiral = np.linspace(0, 16 * np.pi, 600)
     coil = wire(
-        list(zip(0.012 * np.cos(spiral), 0.012 * np.sin(spiral), 0.031 * spiral / spiral[-1])),
+        list(
+            zip(
+                0.012 * np.cos(spiral),
+                0.012 * np.sin(spiral),
+                0.031 * spiral / spiral[-1],
+            )
+        ),
         0.00112,
         copper,
         wrist,
@@ -153,7 +168,13 @@ def tool(wrist):
     ]:
         cylinder((0, 0, z), r, h, mat, parent=pad)
     for theta in np.linspace(0, 2 * np.pi, 9)[:-1]:
-        cylinder((0.029 * np.cos(theta), 0.029 * np.sin(theta), 0.151), 0.0018, 0.002, steel, parent=pad)
+        cylinder(
+            (0.029 * np.cos(theta), 0.029 * np.sin(theta), 0.151),
+            0.0018,
+            0.002,
+            steel,
+            parent=pad,
+        )
     wire(
         [
             (-0.018, -0.014, 0.166),
@@ -179,7 +200,9 @@ def animate_back(folder, model):
     # Require the same posed shirt that the solver used.
     h = patch(body)
     if model.nhfield != 1 or not np.allclose(
-        h.max() - model.hfield_data.reshape(h.shape)[::-1] * model.hfield_size[0, 2], h, atol=1e-5
+        h.max() - model.hfield_data.reshape(h.shape)[::-1] * model.hfield_size[0, 2],
+        h,
+        atol=1e-5,
     ):
         raise ValueError("Rebuild both runs with the posed subject's surface")
     local = vertices - CENTER
@@ -202,7 +225,7 @@ def animate_back(folder, model):
         body.data.vertices.foreach_set("co", points.ravel())
         body.data.update()
 
-    return update
+    return update, body
 
 
 def stage():
@@ -293,23 +316,122 @@ def setup(width, samples, metal):
     S.camera = bpy.context.object
 
 
+def camera_rig(cam):
+    parent = group("RobotCamBody")
+    parent.matrix_world = Matrix(cam.world_from_camera.tolist())
+    black = material("Optical baffle", (0.007, 0.009, 0.011), 0.27, 0.1)
+    glass_lens = material("Coated glass", (0.009, 0.055, 0.079), 0.10, 0.68)
+    iris = material("Iris", (0.024, 0.03, 0.042), 0.18, 0.75)
+    lens_glint = material("Catchlight", (0.35, 0.6, 0.76), 0.12, 0.4)
+    led = material("Sensor power", (0.084, 0.92, 0.521), 0.28, emission=2.4)
+    # The central RGB lens sits on the optical axis. The front is local -Z.
+    box((0, 0, 0.022), (0.153, 0.043, 0.039), steel, 0.008, parent)
+    box((0, 0, 0.016), (0.154, 0.044, 0.023), graphite, 0.006, parent)
+    box((0, 0, 0.006), (0.149, 0.039, 0.006), black, 0.0028, parent)
+    for x, r in [(-0.057, 0.0098), (-0.031, 0.006), (0, 0.0128), (0.057, 0.0098)]:
+        for z, scale, mat in [
+            (0.0022, 1.12, graphite),
+            (0.0018, 1.0, steel),
+            (0.0015, 0.92, black),
+            (0.0011, 0.78, iris),
+            (0.0008, 0.62, glass_lens),
+            (0.0004, 0.38, black),
+        ]:
+            cylinder((x, 0, z), r * scale, 0.0006, mat, 0.00012, parent)
+        cylinder(
+            (x + 0.0017, 0.002, 0.00008),
+            r * 0.094,
+            0.00014,
+            lens_glint,
+            0.00004,
+            parent,
+        )
+    cylinder((0.031, 0, 0.0024), 0.00155, 0.0015, led, parent=parent)
+    for x in [-0.069, 0.069]:
+        for y in [-0.014, 0.014]:
+            cylinder((x, y, 0.003), 0.00135, 0.0018, steel, parent=parent)
+            cylinder((x, y, 0.002), 0.00075, 0.0006, graphite, parent=parent)
+    for x in np.linspace(-0.052, 0.052, 23):
+        box((x, 0.0217, 0.022), (0.002, 0.002, 0.012), black, 0.0005, parent)
+    for x in [-0.077, 0.077]:
+        cylinder((x, 0, 0.023), 0.009, 0.002, graphite, parent=parent, axis="X")
+        cylinder((x * 1.012, 0, 0.023), 0.005, 0.0025, steel, parent=parent, axis="X")
+    # Mast and integrated horizontal support go behind the arm.
+    pad = parent.matrix_world @ Vector((0, 0, 0.052))
+    box((0, 0, 0.05), (0.056, 0.026, 0.025), graphite, 0.004, parent)
+    px, py, pz = pad
+    box((px, (py - 0.129) / 2, pz), (0.027, py + 0.129, 0.025), graphite, 0.004)
+    box((px + 0.013, (py - 0.13) / 2, pz), (0.002, py + 0.123, 0.006), steel, 0.0005)
+    box((px, -0.129, (pz + 0.044) / 2), (0.034, 0.035, pz - 0.044), graphite, 0.003)
+    for z in [0.087, 0.715, pz]:
+        box((px, -0.129, z), (0.044, 0.045, 0.034), steel, 0.005)
+        cylinder((px + 0.023, -0.129, z), 0.006, 0.004, graphite, axis="X")
+    box((px, -0.129, 0.052), (0.106, 0.093, 0.014), graphite, 0.004)
+    socket = parent.matrix_world @ Vector((-0.048, 0, 0.041))
+    wire(
+        [
+            socket,
+            (px - 0.051, py + 0.048, pz + 0.016),
+            (px - 0.094, py + 0.015, pz + 0.038),
+            (px - 0.073, py - 0.103, pz - 0.017),
+            (px - 0.027, -0.154, pz + 0.024),
+            (px - 0.028, -0.131, pz - 0.04),
+            (px - 0.025, -0.132, 0.4),
+            (px - 0.027, -0.131, 0.063),
+            (px - 0.134, -0.127, 0.052),
+        ],
+        0.0033,
+        black,
+        None,
+        "NURBS",
+    )
+    return parent
+
+
+def robotcam_view(cam):
+    camera = S.camera
+    camera.matrix_world = Matrix(cam.world_from_camera.tolist())
+    camera.data.type = "PERSP"
+    camera.data.sensor_fit = "HORIZONTAL"
+    camera.data.clip_start = 0.006
+    camera.data.clip_end = 10
+    camera.data.dof.use_dof = False
+    camera.data.lens = camera.data.sensor_width * cam.k[0, 0] / WIDTH
+    S.render.pixel_aspect_x = 1
+    S.render.pixel_aspect_y = cam.k[0, 0] / cam.k[1, 1]
+    S.view_layers[0].use_pass_z = True
+    S.use_nodes = True
+    nodes = S.node_tree.nodes
+    out = nodes.new("CompositorNodeOutputFile")
+    out.format.file_format = "OPEN_EXR"
+    out.format.color_depth = "32"
+    out.format.color_mode = "BW"
+    out.file_slots[0].path = "depth-"
+    S.node_tree.links.new(nodes.get("Render Layers").outputs["Depth"], out.inputs[0])
+    return out
+
+
 def shot(t):
     camera = S.camera
-    if 4.125 <= t < 6.375:
+    if t < 1.0:
+        pos = (0.49, 0.54 - 0.125 * t, 0.745 - 0.033 * t)
+        aim = (0.103, 0.18, 0.834)
+        lens, stop = 78, 9
+    elif 4.125 <= t < 6.375:
         u = (t - 4.125) / 2.25
         pos = (-0.17 + 0.18 * u, 0.975, 0.96 - 0.08 * u)
-        aim = (0.505, 0.175, 0.647)
+        aim = (0.512, 0.175, 0.647)
         lens, stop = 45, 4.5
-    elif 1.875 <= t < 8.125:
+    elif 2.125 <= t < 8.125:
         u = (t - 1.875) / 6.25
         pos = (0.43 - 0.26 * u, 0.71, 0.555 + 0.197 * u)
         aim = (0.48, 0.235, 0.586)
         lens, stop = 68, 7.2
     else:
         s = math.sin(t * math.pi / 10)
-        pos = (-0.37 + 0.55 * s, 1.71 - 0.16 * s, 1.01 - 0.25 * s)
-        aim = (0.455, 0.204, 0.628)
-        lens, stop = 34, 5.8
+        pos = (-0.37 + 0.58 * s, 1.71 - 0.16 * s, 1.01 - 0.25 * s)
+        aim = (0.455, 0.204, 0.625)
+        lens, stop = 33, 5.8
     camera.location = pos
     camera.rotation_euler = (Vector(aim) - camera.location).to_track_quat("-Z", "Y").to_euler()
     camera.data.lens = lens
@@ -318,26 +440,65 @@ def shot(t):
     camera.data.dof.aperture_fstop = stop
 
 
+def check_view(cam, row, body):
+    # Independent scene queries check the depth pass and identify the foreground.
+    depsgraph = bpy.context.evaluated_depsgraph_get()
+    origin = Vector(cam.world_from_optical[:3, 3])
+
+    def sample(u, v):
+        x, y = cam.rays([u + 0.5, v + 0.5])
+        ray = Vector(cam.world_from_optical[:3, :3] @ [x, y, 1])
+        hit, point, _, _, obj, _ = S.ray_cast(depsgraph, origin, ray.normalized(), distance=10.0)
+        if not hit:
+            return None, False
+        return float(cam.project(np.array(point))[1]), obj.original == body
+
+    site, z = cam.project(TARGET + [row[3], 0, 0])
+    u, v = map(int, site)
+    depth, visible = sample(u, v)
+    probes = [
+        [x, y, sample(x, y)[0]] for y in (40, 124, 218, 320) for x in (60, 172, 255, 371, 472, 583)
+    ]
+    return {
+        "uv": site.tolist(),
+        "reference_z_m": float(z),
+        "hit_z_m": depth,
+        "visible": visible,
+        "checks": probes,
+    }
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("run", type=Path)
     parser.add_argument("assets", type=Path)
     parser.add_argument("subject", type=Path)
     parser.add_argument("--width", type=int, default=1280)
-    parser.add_argument("--samples", type=int, default=8)
+    parser.add_argument("--samples", type=int)
+    parser.add_argument("--sensor", action="store_true")
     parser.add_argument("--metal", action="store_true")
     parser.add_argument("--frames", type=int, nargs="+")
     args = parser.parse_args()
     a = np.load(args.run / "state.npy")
     model = mj.MjModel.from_xml_path(str(args.run / "arm.xml"))
     data = mj.MjData(model)
-    setup(args.width, args.samples, args.metal)
+    setup(
+        WIDTH if args.sensor else args.width,
+        args.samples or (6 if args.sensor else 8),
+        args.metal,
+    )
     links = arm(args.assets)
     coil, pad = tool(links["openarm_left_link7"])
-    breathe = animate_back(args.subject, model)
+    breathe, body = animate_back(args.subject, model)
     stage()
-    output = args.run / "frames"
+    cam = RobotCam.for_study()
+    camera_rig(cam)
+    output = args.run / ("sensor" if args.sensor else "frames")
     output.mkdir(exist_ok=True)
+    if args.sensor:
+        cam.save(output / "camera.json")
+        exr = robotcam_view(cam)
+        exr.base_path = str(output.resolve())
     for f in args.frames or range(round(len(a) / HZ * FPS)):
         row = a[round(f * HZ / FPS)]
         data.qpos[:7], data.qpos[7] = row[7:], row[2]
@@ -349,7 +510,15 @@ def main():
         breathe(row)
         coil.scale.z = 1 - row[2] / 0.031
         pad.location.z = -row[2]
-        shot(f / FPS)
+        if args.sensor:
+            S.frame_set(f)
+            check = check_view(cam, row, body)
+            (output / f"{f:04d}.json").write_text(json.dumps(check, allow_nan=False))
+        else:
+            shot(f / FPS)
+            bpy.context.view_layer.update()
+            uv = world_to_camera_view(S, S.camera, Vector(cam.world_from_optical[:3, 3]))
+            (output / f"{f:04d}.json").write_text(json.dumps([uv.x, 1 - uv.y]))
         S.render.filepath = str(output / f"{f:04d}.png")
         bpy.ops.render.render(write_still=True)
 

@@ -102,8 +102,14 @@ async function nextStep(r) {
   return r.trace[r.steps.length];
 }
 
+let replayFrame;
 function updatePanel() {
   const r = run;
+  cancelAnimationFrame(replayFrame);
+  if (!r.ended && !r.paused && !r.waiting) {
+    r.lastTick = performance.now();
+    replayFrame = requestAnimationFrame(tick);
+  }
   const latest = r.steps.at(-1);
   const active = !r.ended && r.live;
   $('mode').textContent = r.plan ?
@@ -236,7 +242,7 @@ function start(mission, live = false, paused = false, goal = '', plan = false) {
 }
 
 function tick(now) {
-  requestAnimationFrame(tick);
+  replayFrame = requestAnimationFrame(tick);
   const r = run;
   if (!r) return;
   const elapsed = now - r.lastTick;
@@ -308,9 +314,9 @@ function initializeAgent() {
 if (session && !location.hash) $('agent').scrollIntoView();
 if (window.IntersectionObserver) {
   const viewport = new IntersectionObserver(([entry]) => {
-    if (entry.intersectionRatio >= .15) initializeAgent();
-    else if (run && !run.ended && !run.paused) toggle();
-  }, {threshold: .15});
-  viewport.observe($('demo'));
+    // Scrolling to the sensor controls can expose the top of this next section.
+    if (entry.intersectionRatio >= .55) initializeAgent();
+    else if (entry.intersectionRatio < .15 && run && !run.ended && !run.paused) toggle();
+  }, {threshold: [.15, .55]});
+  viewport.observe($('view'));
 } else initializeAgent();
-requestAnimationFrame(tick);

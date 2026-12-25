@@ -72,9 +72,9 @@
 <g transform="translate(999,51)">
 <rect width="281" height="171" rx="13" fill="#f3f6f3"/>
 <g transform="translate(21,16) scale(.87)" fill="none" stroke="#d34a20" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M1 22h6l4-11 5 23 5-31 5 37 5-25 4 12 3-5h5"/></g>
-<text x="22" y="85" fill="#182825" font-size="24" font-weight="730" text-anchor="start" letter-spacing="-0.68">Playback</text>
-<text x="22" y="118" fill="#445954" font-size="19" font-weight="480" text-anchor="start" letter-spacing="0">Cycles render and plots</text>
-<text x="22" y="145" fill="#445954" font-size="19" font-weight="480" text-anchor="start" letter-spacing="0">Synthesized sound</text>
+<text x="22" y="85" fill="#182825" font-size="24" font-weight="730" text-anchor="start" letter-spacing="-0.68">RGB-D replay</text>
+<text x="22" y="118" fill="#445954" font-size="19" font-weight="480" text-anchor="start" letter-spacing="0">External, color, depth</text>
+<text x="22" y="145" fill="#445954" font-size="19" font-weight="480" text-anchor="start" letter-spacing="0">Force and synthetic audio</text>
 </g>
 <path d="M806 222V250q0 12-12 12H152q-12 0-12-12v-21m-7 9 7-9 7 9" fill="none" stroke="#d34a20" stroke-width="2.3"/>
 <rect x="276.0" y="242" width="394" height="37" fill="white"/>

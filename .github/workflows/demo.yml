@@ -14,6 +14,7 @@ jobs:
         with:
           node-version: '22'
       - run: node --check docs/player.js
+      - run: node --check docs/contact.js
       - name: Check result accounting and video loading
         run: node --test demo_tests/matched-results.test.cjs demo_tests/blog-video.test.cjs
       - uses: actions/setup-python@v5

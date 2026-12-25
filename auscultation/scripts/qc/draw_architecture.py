@@ -35,7 +35,7 @@ LANES = [
             ("track", "Motion reference", "Inverse kinematics", "Seven joint targets"),
             ("arm", "Arm dynamics", "Joint drives and limits", "Spring-loaded probe"),
             ("spring", "Contact solver", "Clothed back surface", "Force and spring travel"),
-            ("wave", "Playback", "Cycles render and plots", "Synthesized sound"),
+            ("wave", "RGB-D replay", "External, color, depth", "Force and synthetic audio"),
         ],
         "Spring travel adjusts the approach depth",
     ),

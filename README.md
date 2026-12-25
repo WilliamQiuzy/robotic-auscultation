@@ -1,10 +1,12 @@
 # Robotic Auscultation
 
-[**Open the simulation**](https://williamqiuzy.github.io/robotic-auscultation/) · [Watch with sound](https://williamqiuzy.github.io/robotic-auscultation/assets/contact/cycle.mp4) · [Reproduce in MuJoCo](docs/CONTACT.md) · [Direct the agent](https://williamqiuzy.github.io/robotic-auscultation/#agent)
+[**Explore the cameras**](https://williamqiuzy.github.io/robotic-auscultation/) · [Watch with sound](https://williamqiuzy.github.io/robotic-auscultation/assets/contact/cycle.mp4) · [Reproduce in MuJoCo](docs/CONTACT.md) · [Direct the agent](https://williamqiuzy.github.io/robotic-auscultation/#agent)
 
-A seven-joint OpenArm brings a spring-loaded stethoscope to the back of a seated human model. The probe follows a prescribed breathing motion, holds contact and withdraws. Turn on **Sound** in the player to hear synthetic motor, contact and airflow sounds.
+Watch a seven-joint OpenArm bring a spring-loaded stethoscope to a seated human model. The wide view shows the fixed RGB-D camera above the arm. The two panels on the right show its color image and optical depth at the same instant.
 
-[![Simulated contact with a clothed, moving back, shown from three camera angles](docs/assets/contact/loop.webp)](https://williamqiuzy.github.io/robotic-auscultation/)
+[![External, RobotCam color and depth views of a simulated contact cycle with force and spring travel](docs/assets/contact/loop.webp)](https://williamqiuzy.github.io/robotic-auscultation/)
+
+Choose [**See occlusion**](https://williamqiuzy.github.io/robotic-auscultation/#occlusion) in the player. At 1.625 s the tool hides the target. Switch between **RGB** and **Depth** to see why the measured surface suddenly moves closer. [**See return**](https://williamqiuzy.github.io/robotic-auscultation/#clear) jumps to the first clear frame at 8.583 s. Turn on sound for synthesized motor and contact audio.
 
 **Force tracking in this simulation** · Over a 3.1 s hold with 2.5 mm surface motion and a 4 N target, the mean absolute force error was **0.08 N with feedback** and **0.70 N open loop**. The [paired runs](docs/CONTACT.md) use the same motion and body surface. This is a single synthetic contact study with no patient recording or clinical validation.
 
@@ -12,7 +14,7 @@ A seven-joint OpenArm brings a spring-loaded stethoscope to the back of a seated
 
 [![Two control loops and a separate recorded replay interface](auscultation/docs/figures/model_architecture.png)](docs/assets/architecture.svg)
 
-GPT-6.3 selects high-level skills in the [native Isaac Sim configuration](docs/astra_native_supervisor_v1.md). The MuJoCo study runs a separate local controller. The browser lets you inspect both the new contact study and saved agent decisions.
+GPT-6.3 selects high-level skills in the [native Isaac Sim configuration](docs/astra_native_supervisor_v1.md). The MuJoCo controller uses spring travel for feedback. Its [RobotCam observations](docs/CONTACT.md#what-robotcam-measures) let you inspect visibility independently. The browser lets you inspect both the new contact study and saved agent decisions.
 
 ### Agentic replay
 
@@ -149,7 +151,12 @@ sim/
   auscultation_*/     earlier iterations, kept read-only
 configs/ausc_policy/  experiment configurations
 reports/ausc_policy/  experiment reports
-tests/                tests for sim/ausc_policy
+demo/
+  contact/            MuJoCo contact study, RobotCam, rendering and interactive viewer
+  agent.py            entry point for the local GPT-6.3 replay
+docs/                 browser player, rendered assets and reproduction guides
+demo_tests/           public asset checks and agent interface tests
+tests/                policy, simulation and contact geometry tests
 ```
 
 ## Running the tests
@@ -162,6 +169,7 @@ python3.11 -m venv .venv && source .venv/bin/activate
 pip install -r requirements-ci.txt
 pip install torch==2.14.1 --index-url https://download.pytorch.org/whl/cpu
 
+python -m unittest discover -s demo_tests      # released traces, media and agent interfaces
 python -m pytest tests                         # simulation, expert and policy logic
 cd auscultation && python -m pytest ausc/perception/tracking/tests ausc/perception/robot/tests
 ```
@@ -172,12 +180,14 @@ Isaac Sim runs need Linux, a compatible NVIDIA GPU and the simulator version mat
 
 ## What is not included
 
-- No real-person images, real-patient audio/data or model weights. The demo includes rendered Isaac simulation videos and small public result summaries.
+- No real-person images, real-patient audio/data or model weights. The demo includes rendered Isaac Sim and MuJoCo studies, synthesized sound and numerical summaries. Original subject meshes, textures and raw depth passes stay outside Git.
 - Datasets (HuMMan, SMPL body models, SPRSound and others) must be obtained from their owners under
   their own licences; the scripts expect them under `auscultation/data/`.
 - Server and lab-network configuration.
 
 ## Acknowledgements
+
+The seated contact study uses the [3DPEOPLE](https://3dpeople.com/en/free-3dpeople/) 30017 Vivian model. See the [asset sources and terms](docs/CONTACT.md#external-assets) before reproducing the renders.
 
 The OpenArm robot description and CAN stack are by Enactic, Inc. (Apache License 2.0); the patches in
 `auscultation/openarm_bridge` apply to `openarm_can` 1.2.2. The project also builds on DINOv2, the Audio

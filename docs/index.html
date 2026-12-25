@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#f8f8f4">
-  <title>Robotic Auscultation · OpenArm contact simulation</title>
-  <meta name="description" content="Watch the spring-loaded stethoscope follow a seated human model. Hear synthesized audio, compare force traces, and direct a recorded Isaac Sim episode with GPT-6.3 Astra.">
+  <title>Robotic Auscultation · OpenArm RGB-D replay</title>
+  <meta name="description" content="Compare an external camera with aligned RobotCam RGB and metric depth during a simulated contact cycle. Hear synthesized audio, compare force traces, and direct a recorded Isaac Sim episode with GPT-6.3 Astra.">
   <meta property="og:image" content="https://williamqiuzy.github.io/robotic-auscultation/assets/contact/cover.jpg">
   <link rel="canonical" href="https://williamqiuzy.github.io/robotic-auscultation/">
   <link rel="icon" href="assets/mark.svg">
@@ -33,7 +33,13 @@
     <div class="intro">
       <div>
         <p class="micro kicker">OpenArm &nbsp; / &nbsp; MuJoCo</p>
-        <h1 id="title">Contact simulation</h1>
+        <h1 id="title">Sensor replay</h1>
+      </div>
+      <div class="view-switch" role="group" aria-label="Camera view">
+        <button data-view="all" aria-pressed="true">All views</button>
+        <button data-view="scene" aria-pressed="false">External</button>
+        <button data-view="rgb" aria-pressed="false">RGB</button>
+        <button data-view="depth" aria-pressed="false">Depth</button>
       </div>
       <button type="button" id="sound" aria-pressed="false" aria-label="Synthesized sound">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9h4l5-5v16l-5-5H2z"/>
@@ -43,20 +49,47 @@
       </button>
     </div>
     <div class="instrument">
-      <div class="stage">
+      <div class="stage" id="stage">
         <video playsinline muted loop id="cycle" poster="assets/contact/cover.jpg" preload="metadata"
-               aria-label="Rendered OpenArm approaching, pressing against and retracting from the clothed back of a seated human model"></video>
+               aria-label="Synchronized external, RobotCam color and optical depth views of the simulated OpenArm"></video>
         <p id="media-error" hidden>Preview unavailable. <a href="assets/contact/cycle.mp4">Open video ↗</a></p>
       </div>
-      <div class="monitor">
-        <p class="micro phase"><i></i><span id="phase">Approach</span></p>
+      <div class="controls">
+        <button id="motion" aria-label="Play simulation"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3v18l15-9z"/></svg></button>
+        <button id="previous-frame" disabled aria-label="Previous frame" title="Previous frame">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5v14M19 5 9 12l10 7z"/></svg>
+        </button>
+        <button id="next-frame" disabled aria-label="Next frame" title="Next frame">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 5v14M5 5l10 7-10 7z"/></svg>
+        </button>
+        <span class="micro" id="stamp">0.000 s</span>
+        <div class="scrub">
+          <span id="obscured" aria-hidden="true"></span>
+          <input id="seek" type="range" min="0" max="10" value="0" step=".01" aria-label="Seek simulation in seconds">
+        </div>
+        <button id="slow" aria-label="Simulation playback speed">1×</button>
+        <button id="expand" aria-label="Full screen video">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10V3h7m4 0h7v7M3 14v7h7m4 0h7v-7"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="monitor">
+      <div class="sensor-readout">
+        <p class="micro phase"><i></i><span id="visibility">Checking view</span></p>
         <div class="numbers">
+          <div>First surface<strong><span id="depth-mm">–</span> <small>mm</small></strong></div>
           <div>Normal force<strong><span id="newtons">–</span> <small>N</small></strong></div>
           <div>Spring travel<strong><span id="travel">–</span> <small>mm</small></strong></div>
         </div>
+        <div class="events">
+          <button id="loss" disabled>See occlusion</button>
+          <button id="return" disabled>See return</button>
+        </div>
+      </div>
         <div class="plot">
-          <div class="plot-title">Force over time <span>4 N target</span></div>
-          <svg id="chart" viewBox="0 0 320 104" preserveAspectRatio="none" role="img" aria-label="Normal force over ten seconds. Solid orange shows feedback. The optional dashed curve shows open loop.">
+          <div class="plot-title">Force over time <span id="phase">Approach</span></div>
+          <svg id="chart" viewBox="0 0 320 104" preserveAspectRatio="none" role="img" aria-label="Normal force over ten seconds. Solid green shows feedback. The optional dashed curve shows open loop.">
             <path class="grid" d="M0 25H320M0 62H320M0 99H320"/>
             <path id="baseline" class="secondary"/>
             <path id="feedback"/>
@@ -71,22 +104,9 @@
           <p id="open-stat"><i></i>Open loop <b id="open-mae">–</b></p>
         </div>
       </div>
-      <div class="controls">
-        <button id="motion" aria-label="Play simulation"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3v18l15-9z"/></svg></button>
-        <span class="micro" id="stamp">0.00 s</span>
-        <div class="scrub">
-          <svg viewBox="0 0 1000 44" preserveAspectRatio="none" aria-hidden="true"><path id="waveform"/></svg>
-          <input id="seek" type="range" min="0" max="10" value="0" step=".01" aria-label="Seek simulation in seconds">
-        </div>
-        <button id="slow" aria-label="Simulation playback speed">1×</button>
-        <button id="expand" aria-label="Full screen video">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10V3h7m4 0h7v7M3 14v7h7m4 0h7v-7"/></svg>
-        </button>
-      </div>
-    </div>
     <div class="legend">
-      <p>A simulated OpenArm follows the breathing motion of a seated human model. Motion and contact drive the synthesized sound.</p>
-      <div class="links"><a href="assets/contact/cycle.mp4">Watch MP4 ↗</a>
+      <p>The brackets mark a prescribed site on the shirt. The amber line marks when the tool blocks the site and the depth reading switches to the tool. Sound is synthesized.</p>
+      <div class="links"><a href="assets/contact/robotcam.json">Camera data ↗</a><a href="assets/contact/cycle.mp4">Watch MP4 ↗</a>
         <a href="https://github.com/WilliamQiuzy/robotic-auscultation/blob/main/docs/CONTACT.md">Reproduce ↗</a></div>
     </div>
   </section>

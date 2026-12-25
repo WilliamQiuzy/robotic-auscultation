@@ -8,6 +8,7 @@ from pathlib import Path
 import mujoco as mj
 import numpy as np
 
+from .robotcam import HEIGHT, RobotCam
 from .simulate import CENTER, TARGET, URDF, model_xml, run, trajectory
 
 
@@ -48,6 +49,31 @@ def display_model(folder, arm, surface):
 
     black = ".085 .12 .15 1"
     silver = ".76 .79 .81 1"
+    sensor = RobotCam.for_study()
+    rig = sensor.world_from_camera
+    head = ET.SubElement(
+        world,
+        "body",
+        name="camera_mount",
+        pos=" ".join(map(str, rig[:3, 3])),
+        xyaxes=" ".join(map(str, rig[:3, :2].T.ravel())),
+    )
+    # The viewer uses square pixels and a resizable viewport. Match the vertical
+    # field of view. Use the recorded 16:9 sensor passes for pixel measurements.
+    fovy = np.degrees(2 * np.arctan(HEIGHT / (2 * sensor.k[1, 1])))
+    ET.SubElement(head, "camera", name="RobotCam", fovy=str(fovy))
+    geom(head, "box", "0 0 .022", silver, size=".077 .022 .019")
+    geom(head, "box", "0 0 .006", black, size=".075 .020 .004")
+    for x, r in [(-0.057, 0.010), (-0.031, 0.006), (0, 0.013), (0.057, 0.010)]:
+        geom(head, "cylinder", f"{x} 0 .002", silver, size=f"{r} .001")
+        geom(head, "cylinder", f"{x} 0 .0008", ".012 .064 .093 1", size=f"{0.86 * r} .0007")
+    geom(head, "cylinder", ".031 0 .001", ".08 .96 .46 1", size=".0018 .0007")
+    geom(head, "box", "0 0 .05", black, size=".028 .013 .0125")
+    px, py, pz, _ = rig @ [0, 0, 0.052, 1]
+    geom(world, "box", f"{px} {(py - 0.129) / 2} {pz}", black, size=f".0135 {(py + 0.129) / 2} .0125")
+    geom(world, "box", f"{px} -.129 {(pz + 0.044) / 2}", black, size=f".017 .0175 {(pz - 0.044) / 2}")
+    for h in [0.087, 0.715, pz]:
+        geom(world, "box", f"{px} -.129 {h}", silver, size=".022 .0225 .017")
     torso = world.find("body[@name='surface']")
     torso.find("geom").set("rgba", "0 0 0 0")
     geom(torso, "mesh", " ".join(map(str, -CENTER)), mesh="body", material="shirt")
@@ -82,7 +108,13 @@ def display_model(folder, arm, surface):
     return mj.MjModel.from_xml_string(ET.tostring(xml, encoding="unicode"))
 
 
-def camera(cam, close):
+def camera(cam, close, sensor_id=None):
+    if sensor_id is not None:
+        cam.type = mj.mjtCamera.mjCAMERA_FIXED
+        cam.fixedcamid = sensor_id
+        return
+    cam.type = mj.mjtCamera.mjCAMERA_FREE
+    cam.fixedcamid = -1
     cam.lookat[:] = [0.48, 0.235, 0.586] if close else [0.43, 0.18, 0.59]
     cam.azimuth = -68 if close else -65
     cam.elevation = -11
@@ -101,12 +133,15 @@ def main():
     parser.add_argument("folder", type=Path)
     parser.add_argument("assets", type=Path)
     parser.add_argument("--snapshot", type=Path, help="Render the hold without opening a window")
-    parser.add_argument("--close", action="store_true")
+    views = parser.add_mutually_exclusive_group()
+    views.add_argument("--close", action="store_true")
+    views.add_argument("--sensor", action="store_true", help="Start in the fixed RobotCam view")
     parser.add_argument("--open-loop", action="store_true")
     parser.add_argument("--cycles", type=int, help="Exit after this many ten-second cycles")
     args = parser.parse_args()
     surface = np.load(args.folder / "surface.npy")
     model = display_model(args.folder.resolve(), args.assets.resolve(), surface)
+    sensor_id = model.camera("RobotCam").id
     data = mj.MjData(model)
     ik = trajectory(mj.MjModel.from_xml_string(model_xml(surface)))
     feedback = not args.open_loop
@@ -114,7 +149,7 @@ def main():
         from PIL import Image
 
         cam = mj.MjvCamera()
-        camera(cam, args.close)
+        camera(cam, args.close, sensor_id if args.sensor else None)
         show(model, data, run(feedback=feedback, surface=surface, ik=ik)[5000])
         with mj.Renderer(model, 540, 960) as renderer:
             renderer.update_scene(data, camera=cam)
@@ -124,13 +159,15 @@ def main():
     import mujoco.viewer
 
     # Mouse interactions affect only this display copy. The solver never accepts forces from the GUI.
-    close = args.close
+    close, sensor = args.close, args.sensor
     reset_camera = True
 
     def key(code):
-        nonlocal feedback, close, reset_camera
+        nonlocal feedback, close, sensor, reset_camera
         if code == ord("C"):
-            close, reset_camera = not close, True
+            close, sensor, reset_camera = not close, False, True
+        if code == ord("V"):
+            sensor, reset_camera = not sensor, True
         if code == ord("F"):
             feedback = not feedback
             print("Next cycle:", "feedback" if feedback else "open loop", flush=True)
@@ -151,7 +188,7 @@ def main():
             frames += 1
             with window.lock():
                 if reset_camera:
-                    camera(window.cam, close)
+                    camera(window.cam, close, sensor_id if sensor else None)
                     reset_camera = False
                 show(model, data, row)
             mode = "Feedback" if active else "Open loop"
@@ -161,7 +198,7 @@ def main():
                     mj.mjtFont.mjFONT_NORMAL,
                     mj.mjtGridPos.mjGRID_TOPLEFT,
                     f"{mode}    {row[0]:.2f} s   |   {row[1]:.2f} N   |   {max(row[2], 0) * 1000:.2f} mm",
-                    f"C  Camera      F  Next cycle: {next_mode}",
+                    f"V  RobotCam    C  Exterior    F  Next cycle: {next_mode}",
                 )
             )
             window.sync(state_only=True)

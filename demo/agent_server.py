@@ -11,7 +11,7 @@ from .astra_supervisor import canonical, need
 
 PUBLIC = {'index.html', 'player.css', 'player.js', 'assets/mark.svg',
           'contact.css', 'contact.js', 'assets/architecture.svg',
-          'assets/contact/trace.json', 'assets/contact/cover.jpg', 'assets/contact/cycle.mp4',
+          'assets/contact/robotcam.json', 'assets/contact/trace.json', 'assets/contact/cover.jpg', 'assets/contact/cycle.mp4',
           'assets/fonts/Manrope-Variable.ttf', 'assets/agent/parked.png', VIDEO,
           *('data/agent-' + mission + '.json' for mission in GOALS)}
 

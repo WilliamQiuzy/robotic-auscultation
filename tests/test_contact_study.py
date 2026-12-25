@@ -7,6 +7,7 @@ import numpy as np
 import pytest
 
 from demo.contact.produce import RATE, synthesize, telemetry
+from demo.contact.robotcam import HEIGHT, WIDTH, RobotCam, validate_depth
 from demo.contact.simulate import (
     DURATION,
     GOAL_N,
@@ -40,7 +41,11 @@ def test_contact_field_in_world_coordinates(surface):
     size = m.hfield_size[0]
     for i, j in [(0, 8), (4, 9), (9, 2), (5, 5)]:
         height = m.hfield_data.reshape(11, 11)[10 - i, j] * size[2]
-        p = geom.xpos + geom.xmat.reshape(3, 3) @ [(j - 5) * 0.009, (5 - i) * 0.009, height]
+        p = geom.xpos + geom.xmat.reshape(3, 3) @ [
+            (j - 5) * 0.009,
+            (5 - i) * 0.009,
+            height,
+        ]
         assert np.allclose(p - TARGET, [surface[i, j], (j - 5) * 0.009, (i - 5) * 0.009], atol=1e-8)
 
 
@@ -95,3 +100,47 @@ def test_audio_and_display_clock(pair):
 def test_reject_invalid_patch(bad):
     with pytest.raises(ValueError, match="Invalid contact patch"):
         model_xml(bad)
+
+
+def test_camera_registration_and_projection():
+    camera = RobotCam.for_study()
+    uv, z = camera.project(TARGET)
+    # Archived L3 framing at 1920 x 1080, scaled to the render.
+    np.testing.assert_allclose(uv, np.array([833.647989, 592.188546]) / 3, atol=1e-5)
+    assert z == pytest.approx(0.501920186)
+    pose = camera.world_from_optical
+    np.testing.assert_allclose(pose[:3, :3].T @ pose[:3, :3], np.eye(3), atol=1e-6)
+    assert np.linalg.det(pose[:3, :3]) == pytest.approx(1)
+    np.testing.assert_allclose(camera.world_from_camera[:, 2], -pose[:, 2])
+    pixels = np.array([[0.5, 0.5], [320.0, 180.0], [601.5, 290.5]])
+    zs = np.array([0.22, 0.5, 0.9])
+    xyz = np.column_stack((camera.rays(pixels), np.ones(len(zs)))) * zs[:, None]
+    projected, depths = camera.project(xyz @ pose[:3, :3].T + pose[:3, 3])
+    np.testing.assert_allclose(pixels, projected, atol=1e-5)
+    np.testing.assert_allclose(zs, depths)
+    with pytest.raises(ValueError, match="in front"):
+        camera.project(pose[:3, 3] - pose[:3, 2])
+
+
+def test_optical_depth_and_measurement_guards():
+    # A flat fronto-parallel surface has constant Z even at the corners.
+    depth = np.full((HEIGHT, WIDTH), 0.5, dtype=np.float32)
+    depth[1, :4] = [0, -1, np.nan, np.inf]
+    data = {
+        "uv": [639.5, 359.5],
+        "hit_z_m": 0.5,
+        "checks": [[x * 20, 0, 0.5] for x in range(24)],
+    }
+    z, hit, errors = validate_depth(depth, data)
+    assert np.isnan(z[1, :4]).all()
+    assert hit == 0.5 and errors == [0] * 25
+    with pytest.raises(ValueError, match="resolution"):
+        validate_depth(depth.T, data)
+    with pytest.raises(ValueError, match="left"):
+        validate_depth(depth, dict(data, uv=[-0.1, 1]))
+    with pytest.raises(ValueError, match="Invalid depth"):
+        validate_depth(depth, dict(data, uv=[2, 1]))
+    with pytest.raises(ValueError, match="mismatch"):
+        validate_depth(depth, dict(data, hit_z_m=0.502))
+    with pytest.raises(ValueError, match="Missing"):
+        validate_depth(depth, dict(data, checks=[]))
