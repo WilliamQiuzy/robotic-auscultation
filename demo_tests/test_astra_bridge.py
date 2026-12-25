@@ -62,7 +62,7 @@ class PortableBridge(unittest.TestCase):
         cls.service = importlib.import_module('demo.astra_service')
 
     def proposal(self, obs):
-        return dict(model='gpt-6-astra', backend='codex_exec', decision=decision(obs),
+        return dict(model='gpt-6.3-astra', backend='codex_exec', decision=decision(obs),
             executed=False, physical_success=None,
             service_source_sha256=hashlib.sha256(Path(self.service.__file__).read_bytes()).hexdigest(),
             protocol_source_sha256=hashlib.sha256(Path(self.protocol.__file__).read_bytes()).hexdigest())
@@ -153,10 +153,13 @@ class PortableBridge(unittest.TestCase):
         with patch.object(self.service.subprocess, 'run', side_effect=run):
             result = self.service.CodexClient('codex')(observation(), RGB)
         argv, kwargs = seen[0]
-        self.assertEqual(argv[argv.index('--model') + 1], 'gpt-6-astra')
+        self.assertEqual(argv[argv.index('--model') + 1], 'gpt-6.3-astra')
         self.assertEqual(argv[argv.index('--sandbox') + 1], 'read-only')
         for flag in ('--ignore-user-config', '--ignore-rules', '--ephemeral', '--output-schema'):
             self.assertIn(flag, argv)
+        disabled = [argv[i+1] for i, flag in enumerate(argv) if flag == '--disable']
+        self.assertIn('shell_tool', disabled)
+        self.assertIn('plugins', disabled)
         self.assertFalse(Path(kwargs['cwd']).exists())
         self.assertEqual(kwargs['timeout'], 120.)
         self.assertFalse(result['model_fallback'])

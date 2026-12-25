@@ -114,7 +114,7 @@ class AstraContracts(unittest.TestCase):
 
     def test_payload_has_exact_model_and_strict_function_contract(self):
         value = astra_policy.build_request(self.observation())
-        self.assertEqual(value['model'], 'gpt-6-astra')
+        self.assertEqual(value['model'], 'gpt-6.3-astra')
         self.assertTrue(value['tools'][0]['strict'])
         self.assertFalse(value['parallel_tool_calls'])
         self.assertFalse(value['tools'][0]['parameters']['additionalProperties'])
@@ -122,9 +122,12 @@ class AstraContracts(unittest.TestCase):
     def test_mock_transport_proposal_never_claims_execution(self):
         response = SimpleNamespace(output=[SimpleNamespace(type='function_call', name='request_auscultation_skill',
                                                           arguments=json.dumps(self.decision()))],
-                                   id='fake-response', usage=None)
+                                   id='fake-response', usage=None, model='gpt-6.3-astra')
         client = SimpleNamespace(responses=SimpleNamespace(create=lambda **kwargs: response))
         result = astra_policy.propose(client, self.observation())
+        response.model = 'gpt-6-astra'
+        with self.assertRaisesRegex(ValueError, 'Unexpected Responses API model'):
+            astra_policy.propose(client, self.observation())
         self.assertFalse(result['executed'])
         self.assertIsNone(result['physical_success'])
 

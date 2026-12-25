@@ -1,0 +1,50 @@
+{
+  "schema": "r3-playback-v1",
+  "mission": "inspect",
+  "model": "gpt-6.3-astra",
+  "backend": "codex_exec",
+  "playback_only": true,
+  "video_sha256": "eea1cf26db62ded7f762c9c5585187313f5c0d9cc78c1a6ccd47cf8eaa5c8b10",
+  "steps": [
+    {
+      "view": "HOME",
+      "frame": 0,
+      "operator": "active",
+      "next_view": "PARKED",
+      "observation_id": "e250709de651745c6083",
+      "reason": "HOME view shows the back. Approach R3 for the required parked close-up.",
+      "skill": "approach_target",
+      "inference_s": 7.11
+    },
+    {
+      "view": "PARKED",
+      "frame": 305,
+      "operator": "active",
+      "next_view": "DETAIL",
+      "observation_id": "8b1ea4533b3c503fe6b1",
+      "reason": "The tool is parked at R3. Request the required close-up before continuing.",
+      "skill": "inspect",
+      "inference_s": 5.346
+    },
+    {
+      "view": "DETAIL",
+      "frame": 305,
+      "operator": "active",
+      "next_view": "RELEASED",
+      "observation_id": "d8ed5bfcaf43784c5d70",
+      "reason": "Close-up shows the parked tool, so continue the recorded segment.",
+      "skill": "continue_local_control",
+      "inference_s": 8.739
+    },
+    {
+      "view": "RELEASED",
+      "frame": 669,
+      "operator": "active",
+      "next_view": "END",
+      "observation_id": "8ee3452244f4a785d7b7",
+      "reason": "Operator active and release segment complete. Retract to show the recorded return.",
+      "skill": "retract",
+      "inference_s": 6.64
+    }
+  ]
+}

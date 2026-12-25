@@ -178,7 +178,7 @@ def test_neutral_analytic_observer_keeps_full_actual_ticks_without_forging_act(t
     receipt=neutral.close_native_audit(c)
     assert receipt['complete'] is True and observer.stream.batch_flushes==2 and audit.installed(c)
     assert receipt['pilot_binding']['model'] is None and receipt['pilot_binding']['arm']==arm
-    assert receipt['pilot_binding']['supervisor_model']==('gpt-6-astra' if arm=='astra' else None)
+    assert receipt['pilot_binding']['supervisor_model']==('gpt-6.3-astra' if arm=='astra' else None)
     events=neutral.read_native_trace(receipt,c.metadata)
     assert len(events)==241 and all(e['native_row']['command_source_id']=='original_analytic_motor' for e in events)
     assert all(e['actual_control_owner']=='PREPARATION' for e in events)

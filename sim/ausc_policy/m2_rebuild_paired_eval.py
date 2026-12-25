@@ -26,6 +26,7 @@ from . import m2_given_contact_pilot_native_audit as audit
 from . import m2_given_contact_evaluation as neutral
 from . import native_measurements
 from .geometry_epoch import require_current
+from .astra_supervisor import MODEL as ASTRA_MODEL
 
 need=runtime.need
 MODULE='sim.ausc_policy.m2_rebuild_paired_eval'
@@ -51,7 +52,7 @@ TARGETS={side+str(i) for side in 'LR' for i in range(1,6)}
 FLAGS=dict({k:v for k,v in expanded.FLAGS.items() if k not in ('learned_policy','expert_demonstration')},
     training_eligible=False,training_dataset_eligible=False,
     independent_test_claim=False,independent_sealed_test=False)
-DEFAULT_ASTRA=dict(schema='ausc_astra_given_contact_supervisor_v1',model='gpt-6-astra',
+DEFAULT_ASTRA=dict(schema='ausc_astra_given_contact_supervisor_v1',model=ASTRA_MODEL,
     endpoint='http://127.0.0.1:8123/decision',token_env='AUSC_ASTRA_RUN_TOKEN',timeout_s=150.)
 
 
@@ -242,7 +243,7 @@ def prepare(complete_file,expert_configs_file,output,*,astra_settings,parallelis
     model,complete=model_binding(runtime.reference(complete_file));originals={}
     cohorts=_cohorts(source);_require_training_freeze(source,complete)
     need(astra_settings==dict(DEFAULT_ASTRA,**astra_settings) and set(astra_settings)==set(DEFAULT_ASTRA) and
-        astra_settings['model']=='gpt-6-astra' and astra_settings['schema']==DEFAULT_ASTRA['schema'],
+        astra_settings['model']==ASTRA_MODEL and astra_settings['schema']==DEFAULT_ASTRA['schema'],
         'Explicit pinned Astra supervisor settings required')
     from .astra_supervisor import HTTPClient
     need(isinstance(astra_settings['token_env'],str) and astra_settings['token_env'].startswith('AUSC_ASTRA_'),
@@ -369,7 +370,7 @@ class MatchedAnalyticAudit(audit.BufferedNativeAudit):
         self.rows=0;self.errors=[];self.receipt=None;self.controller=controller;self.adapter=sys.modules[__name__]
         self.sources=sources();self.original_class=type(controller)
         self.binding=dict(configuration_sha256=runtime.digest(config),model=None,arm=binding['arm'],
-            supervisor_model='gpt-6-astra' if binding['arm']=='astra' else None,local_motor_assistance=binding['arm']=='astra',
+            supervisor_model=ASTRA_MODEL if binding['arm']=='astra' else None,local_motor_assistance=binding['arm']=='astra',
             episode_id=controller.episode_id,source_config=deepcopy(binding['case']['config']),
             controller_class=type(controller).__module__+'.'+type(controller).__name__,
             controller_source=runtime.reference(inspect.getfile(type(controller))),
@@ -399,7 +400,7 @@ def attach_analytic(controller,config,output):
 def _astra_evidence(output,run,events,meta):
     from . import astra_supervisor as supervisor,astra_sensors
     rows=run.get('astra_decisions',[])
-    need(run.get('learned_policy') is False and run.get('supervisor_model')=='gpt-6-astra' and
+    need(run.get('learned_policy') is False and run.get('supervisor_model')==ASTRA_MODEL and
         run.get('motor_actor')=='analytic_GivenContactExpert' and run.get('supervisor_inference') is True and
         run.get('local_motor_assistance') is True and run.get('executed_controller_class')==
         'sim.ausc_policy.astra_native.AstraGivenContactExpert' and len(rows)==3,
@@ -423,10 +424,10 @@ def _astra_evidence(output,run,events,meta):
         proposal=runtime.read_bound(runtime.reference(folder/'proposal.json'))
         execution=runtime.read_bound(runtime.reference(folder/'execution.json'))
         rgb=(folder/'rgb.png').read_bytes();supervisor.validate_observation(obs)
-        need(record==row and row.get('model')=='gpt-6-astra' and row.get('proposal_admitted') is True and
+        need(record==row and row.get('model')==ASTRA_MODEL and row.get('proposal_admitted') is True and
             row.get('request_sha256')==request_ref['sha256'] and row.get('observation_sha256')==observation_ref['sha256'] and
             row.get('rgb_sha256')==hashlib.sha256(rgb).hexdigest() and request==supervisor.request_payload(obs,rgb) and
-            row.get('proposal')==proposal and proposal.get('model')=='gpt-6-astra' and proposal.get('backend')=='codex_exec' and
+            row.get('proposal')==proposal and proposal.get('model')==ASTRA_MODEL and proposal.get('backend')=='codex_exec' and
             proposal.get('service_source_sha256')==runtime.reference(Path(__file__).with_name('astra_service.py'))['sha256'] and
             proposal.get('protocol_source_sha256')==runtime.reference(supervisor.__file__)['sha256'],
             'Actual Astra request/image/generated proposal/source binding differs')
@@ -444,7 +445,7 @@ def _astra_evidence(output,run,events,meta):
             'Astra observation/execution must bind to actual same-time native state')
         for event in events[start:end]:
             native=event['native_row']
-            need(native.get('astra_decision_id')==index and native.get('supervisor_model')=='gpt-6-astra' and
+            need(native.get('astra_decision_id')==index and native.get('supervisor_model')==ASTRA_MODEL and
                 native.get('motor_actor')=='analytic_GivenContactExpert' and native.get('local_motor_assistance') is True and
                 native.get('learned_policy') is False,'Astra executed native rows lost honest analytic motor attribution')
         raw=obs['sensor_bundle']['raw_rgbd'];raw_path=sensor_dir/raw['file']
@@ -452,7 +453,7 @@ def _astra_evidence(output,run,events,meta):
         ranges.append([start,end])
     need(ranges[0][0]==0 and all(left[1]==right[0] for left,right in zip(ranges,ranges[1:])) and
         ranges[-1][1]==len(events),'Astra skills must account for every actual native tick')
-    return dict(model='gpt-6-astra',backend='codex_exec',executed_skills=3,native_row_ranges=ranges,
+    return dict(model=ASTRA_MODEL,backend='codex_exec',executed_skills=3,native_row_ranges=ranges,
         local_motor_assistance=True,learned_motor_policy=False,sensor_manifest=manifest_ref)
 
 

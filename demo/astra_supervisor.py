@@ -8,7 +8,7 @@ from pathlib import Path
 from urllib.parse import urlparse
 from urllib.request import Request, build_opener, ProxyHandler
 
-MODEL = 'gpt-6-astra'
+MODEL = 'gpt-6.3-astra'
 SKILLS = ('approach_target', 'continue_local_control', 'retract', 'abort')
 BOUNDARY_SKILL = dict(HOME='approach_target', PARKED='continue_local_control', RELEASED='retract')
 MAX_IMAGE_BYTES = 1024 * 1024

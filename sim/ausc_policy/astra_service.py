@@ -25,38 +25,47 @@ class CodexClient:
     def __call__(self, obs, rgb):
         schema = decision_schema(obs)
         started = time.monotonic()
+        raw, events = self.invoke(SYSTEM, schema, obs, rgb)
+        value = validate_decision(raw, obs)
+        return dict(schema='ausc_astra_codex_proposal_v1', model=MODEL, backend='codex_exec',
+            decision=value, inference_wall_s=time.monotonic()-started, events=events,
+            ephemeral=True, model_fallback=False, executed=False, physical_success=None,
+            service_source_sha256=hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
+            protocol_source_sha256=hashlib.sha256(Path(__file__).with_name('astra_supervisor.py').read_bytes()).hexdigest(),
+            invocation=dict(model=MODEL,sandbox='read-only',ignore_user_config=True,ignore_rules=True,
+                ephemeral=True,output_schema=True,timeout_s=self.timeout_s))
+
+    def invoke(self, prompt, schema, obs, rgb):
+        """One model request. Callers must validate against their own state machine."""
         # Linux retains the authoritative observation/image/proposal. Mac image,
         # schema and last-response files exist only during this inference call.
         with tempfile.TemporaryDirectory(prefix='wam-astra-') as tmp:
             folder = Path(tmp); output = folder/'decision.json'; schema_file = folder/'schema.json'
             schema_file.write_bytes(canonical(schema))
             command = [self.executable, 'exec', '--model', MODEL, '--ignore-user-config',
-                '--ignore-rules', '--ephemeral', '--skip-git-repo-check', '--sandbox', 'read-only', '--json',
+                '--ignore-rules', '--disable', 'shell_tool', '--disable', 'plugins',
+                '--ephemeral', '--skip-git-repo-check', '--sandbox', 'read-only', '--json',
                 '--output-schema', str(schema_file), '-o', str(output)]
             if rgb is not None:
                 need(isinstance(rgb, bytes) and 0 < len(rgb) <= MAX_IMAGE_BYTES, 'RGB image size invalid')
                 path = folder/'rgb.png'; path.write_bytes(rgb); command += ['-i', str(path)]
             command += ['-']
-            result = subprocess.run(command, input=SYSTEM+'\n\n'+canonical(obs).decode(),
+            result = subprocess.run(command, input=prompt+'\n\n'+canonical(obs).decode(),
                 capture_output=True, text=True, timeout=self.timeout_s, cwd=folder)
             if result.returncode != 0:
                 raise RuntimeError('Astra codex exec failed with exit '+str(result.returncode))
             need(output.is_file() and output.stat().st_size <= 16384, 'Bounded structured last response missing')
-            value = validate_decision(json.loads(output.read_text()), obs)
+            value = json.loads(output.read_text())
             events = []
             for line in result.stdout.splitlines():
                 try: event = json.loads(line)
                 except ValueError: continue
+                need(event.get('type') != 'error', 'Astra reported an inference error')
                 if event.get('type') in ('thread.started', 'turn.started', 'turn.completed', 'turn.failed'):
                     events.append(event)
             need(not any(x.get('type') == 'turn.failed' for x in events), 'Astra inference turn failed')
-            return dict(schema='ausc_astra_codex_proposal_v1', model=MODEL, backend='codex_exec',
-                decision=value, inference_wall_s=time.monotonic()-started, events=events,
-                ephemeral=True, model_fallback=False, executed=False, physical_success=None,
-                service_source_sha256=hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
-                protocol_source_sha256=hashlib.sha256(Path(__file__).with_name('astra_supervisor.py').read_bytes()).hexdigest(),
-                invocation=dict(model=MODEL,sandbox='read-only',ignore_user_config=True,ignore_rules=True,
-                    ephemeral=True,output_schema=True,timeout_s=self.timeout_s))
+            need(any(x.get('type') == 'turn.completed' for x in events), 'Incomplete inference turn')
+            return value, events
 
 
 def make_server(port, token, client):

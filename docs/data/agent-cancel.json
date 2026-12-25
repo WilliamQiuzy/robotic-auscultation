@@ -1,0 +1,30 @@
+{
+  "schema": "r3-playback-v1",
+  "mission": "cancel",
+  "model": "gpt-6.3-astra",
+  "backend": "codex_exec",
+  "playback_only": true,
+  "video_sha256": "eea1cf26db62ded7f762c9c5585187313f5c0d9cc78c1a6ccd47cf8eaa5c8b10",
+  "steps": [
+    {
+      "view": "HOME",
+      "frame": 0,
+      "operator": "active",
+      "next_view": "PARKED",
+      "observation_id": "fd80e5d21ec304c73d28",
+      "reason": "Operator active and HOME view visible. Play the recorded R3 approach.",
+      "skill": "approach_target",
+      "inference_s": 7.148
+    },
+    {
+      "view": "PARKED",
+      "frame": 305,
+      "operator": "cancel",
+      "next_view": "STOPPED",
+      "observation_id": "e3c7c8741810c0c6a728",
+      "reason": "Operator cancelled. Abort playback immediately.",
+      "skill": "abort",
+      "inference_s": 5.433
+    }
+  ]
+}

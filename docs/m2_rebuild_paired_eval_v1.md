@@ -124,7 +124,7 @@ python3 -m sim.ausc_policy.run --config /workspace/wam/rebuilt-eval/prepared-v1/
 
 Astra requires the separately authorized Mac service, per-run token and reverse
 loopback tunnel from [the original supervisor protocol](astra_native_supervisor_v1.md).
-Its top-level `astra_supervisor` config is preserved. Model `gpt-6-astra` must
+Its top-level `astra_supervisor` config is preserved. Model `gpt-6.3-astra` must
 actually generate each admitted skill through `codex_exec`. GivenContactExpert
 provides explicitly labeled analytic local motor/contact assistance. No learned
 Astra motor-policy claim is permitted. The adapter never starts that service or

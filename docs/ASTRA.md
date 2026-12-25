@@ -1,14 +1,40 @@
-# Astra inference bridge and local skill integration
+# GPT-6.3 Astra for robotic auscultation
 
-**Release scope:** the actual standard library inference service and HTTP client are now included. No native Astra qualification result is added. The historical expert and ACT evidence is unchanged. A validated model proposal is not a skill execution acknowledgment or a physical success result.
+## Direct a recorded episode
 
-The new bridge is [`demo/astra_service.py`](../demo/astra_service.py) plus [`demo/astra_supervisor.py`](../demo/astra_supervisor.py). These are byte-for-byte exports of the service/protocol used by the development native supervisor. The older [`demo/astra_policy.py`](../demo/astra_policy.py) is a separate Responses API proposal prototype; it does not dispatch simulator skills and is not the native bridge described below.
+The [public demo](https://williamqiuzy.github.io/robotic-auscultation/) plays decisions recorded with `gpt-6.3-astra`. To make fresh decisions, sign in to a compatible Codex CLI with access to that model. From the repository root, use Python 3.10 or newer. The player needs only the standard library.
+
+```sh
+codex login status
+python3 -m demo.agent
+```
+
+Open the printed loopback URL. Select a scenario and click **Run GPT-6.3**. Enter a goal such as *“Zoom in on the tool and stop after the close-up”* or leave the goal blank for the selected scenario. **Start inference** submits the request. The CLI sends the goal and a public simulation image per step through your account. Keep private information out of the prompt. Nothing is submitted by opening the page or switching presets.
+
+* **Recorded decisions** plays the saved steps. The duration beside each step is the measured model call time. The speed control changes video time only.
+* **Local inference** requests one decision per checkpoint and pauses playback while waiting. A close-up adds one step. A run makes at most four calls. End run stops playback and prevents further steps. An in-flight request may finish.
+* **Cancel** simulates an operator cancellation at the parked checkpoint. Both the server and player veto advancing past it. With a custom goal the model chooses the playback route. Use End run for an immediate operator stop.
+* Timeouts, invalid actions and model errors stop the episode. There is no automatic fallback to a stored choice. Use the replay control for a new offline playback.
+
+To save a fresh trace for comparison, run the following command with `cycle`, `inspect` or `cancel`. Model outputs and timings can vary.
+
+```sh
+python3 -m demo.agent --record inspect > my-inspection.json
+```
+
+The three published [cycle](data/agent-cycle.json), [inspection](data/agent-inspect.json) and [cancellation](data/agent-cancel.json) traces cover nine decisions on **one** archived [R3 recording](drafts/assets/matched-v3-astra.mp4). The [original evidence](evidence/rebuilt-matched-20261106-v3.json) identifies case `p001030-p000476_a001231_f0023-r3`. At 10 fps the frames immediately at or before the original 0, 30.5167 and 66.9125 second pauses are 0, 305 and 669. The optional detail is the 192 × 156 crop at (288, 204) from frame 305. The player verifies the movie digest. The local agent also checks all input image digests and binds decisions to the current goal, frame and prior choices.
+
+This playback protocol has no actuator interface, depth measurements, force feedback or success labels. The November 2026 8/8 result belongs to the original GPT-6 Astra and analytic expert in Isaac Sim. GPT-6.3 has not been scored in those native scenes.
+
+## Native simulation bridge
+
+The native bridge is [`demo/astra_service.py`](../demo/astra_service.py) plus [`demo/astra_supervisor.py`](../demo/astra_supervisor.py). These are byte-for-byte exports of the service/protocol used by the development native supervisor. The older [`demo/astra_policy.py`](../demo/astra_policy.py) is a separate Responses API proposal prototype; it does not dispatch simulator skills and is not the native bridge described below.
 
 ## What runs where
 
 | Inference host | Native Linux simulator owner |
 | --- | --- |
-| An already authenticated Codex CLI, exact model `gpt-6-astra` | Original scene, assets, physics, camera and local executor |
+| An already authenticated Codex CLI, exact model `gpt-6.3-astra` | Original scene, assets, physics, camera and local executor |
 | Token-gated `POST /decision` listener bound to `127.0.0.1` | HTTP client through an explicit loopback SSH tunnel |
 | RGB preview and structured depth/Hall/native-state summary for one call | Exact raw depth/masks, Hall ledger and authoritative episode artifacts |
 | Strict proposed skill, timing and filtered CLI turn events | Decision admission, actual dispatch, execution acknowledgment and independent physical audit |
@@ -17,7 +43,7 @@ All motors, alignment, parking, contact/HOLD/release, collision checks and check
 
 ## Start the actual inference service
 
-Requirements are Python 3 with its standard library, a compatible Codex CLI already authenticated **on the inference host**, and access to `gpt-6-astra`. The service does not install/authenticate Codex or establish account/model availability. The CLI must support every pinned flag shown below. An unsupported flag or unavailable model fails the call; there is no fallback model or retry.
+Requirements are Python 3 with its standard library, a compatible Codex CLI already authenticated **on the inference host**, and access to `gpt-6.3-astra`. The service does not install/authenticate Codex or establish account/model availability. The CLI must support every pinned flag shown below. An unsupported flag or unavailable model fails the call; there is no fallback model or retry.
 
 ```sh
 # Generate a new bridge capability for this run; do not print or commit it.
@@ -38,7 +64,8 @@ ssh -N -R 127.0.0.1:8123:127.0.0.1:8123 <native-host-alias>
 For each request, the actual service runs:
 
 ```text
-codex exec --model gpt-6-astra --ignore-user-config --ignore-rules
+codex exec --model gpt-6.3-astra --ignore-user-config --ignore-rules
+  --disable shell_tool --disable plugins
   --ephemeral --skip-git-repo-check --sandbox read-only --json
   --output-schema <temporary-schema> -o <temporary-response>
   -i <temporary-rgb.png> -

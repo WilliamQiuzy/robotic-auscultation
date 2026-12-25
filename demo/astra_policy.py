@@ -12,7 +12,8 @@ import math
 from pathlib import Path
 import time
 
-MODEL = 'gpt-6-astra'
+from .astra_supervisor import MODEL
+
 TARGETS = {side + str(i) for side in 'LR' for i in range(1, 6)}
 SKILLS = ['approach_target', 'continue_local_control', 'retract', 'abort']
 SYSTEM = '''You supervise a SIMULATION-ONLY robotic auscultation task.
@@ -95,10 +96,13 @@ def validate_decision(decision, obs):
 def propose(client, obs, image_path=None):
     started = time.monotonic()
     response = client.responses.create(**build_request(obs, image_path))
+    reported = getattr(response, 'model', None)
+    need(reported == MODEL or (isinstance(reported, str) and reported.startswith(MODEL + '-')),
+         'Unexpected Responses API model')
     calls = [item for item in response.output if item.type == 'function_call']
     need(len(calls) == 1 and calls[0].name == 'request_auscultation_skill', 'One supported tool request required')
     decision = validate_decision(json.loads(calls[0].arguments), obs)
-    return dict(schema='ausc-astra-skill-proposal-v1', model=MODEL, decision=decision,
+    return dict(schema='ausc-astra-skill-proposal-v1', model=reported, decision=decision,
                 elapsed_wall_s=time.monotonic() - started, response_id=response.id,
                 executed=False, physical_success=None,
                 usage=response.usage.model_dump() if response.usage is not None else None)

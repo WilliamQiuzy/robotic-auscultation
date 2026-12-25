@@ -1,0 +1,40 @@
+{
+  "schema": "r3-playback-v1",
+  "mission": "cycle",
+  "model": "gpt-6.3-astra",
+  "backend": "codex_exec",
+  "playback_only": true,
+  "video_sha256": "eea1cf26db62ded7f762c9c5585187313f5c0d9cc78c1a6ccd47cf8eaa5c8b10",
+  "steps": [
+    {
+      "view": "HOME",
+      "frame": 0,
+      "operator": "active",
+      "next_view": "PARKED",
+      "observation_id": "0f5984028d6c5868c670",
+      "reason": "Standard back view is visible. Begin the recorded approach.",
+      "skill": "approach_target",
+      "inference_s": 6.41
+    },
+    {
+      "view": "PARKED",
+      "frame": 305,
+      "operator": "active",
+      "next_view": "RELEASED",
+      "observation_id": "dea6810f583bdb68ee92",
+      "reason": "Tool visible beside the right lower back. Continue standard playback.",
+      "skill": "continue_local_control",
+      "inference_s": 9.101
+    },
+    {
+      "view": "RELEASED",
+      "frame": 669,
+      "operator": "active",
+      "next_view": "END",
+      "observation_id": "f8c7ce54a92198f39333",
+      "reason": "The released view is displayed. Retract to review the recorded return.",
+      "skill": "retract",
+      "inference_s": 10.434
+    }
+  ]
+}

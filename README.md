@@ -1,8 +1,35 @@
 # Robotic Auscultation
 
-**[Watch the interactive simulation demo](https://williamqiuzy.github.io/robotic-auscultation/)** · [中文](README.zh-CN.md) · [Train ACT](docs/TRAINING.md) · [Source26 CPU fixtures / native rerun](docs/SOURCE26_REPRODUCTION.md) · [Source28 code / CPU fixtures](docs/SOURCE28_REPRODUCTION.md) · [ACT repair experiment log](docs/drafts/act-recovery-20261106.html) · [Evaluation & benchmark](docs/BENCHMARK.md) · [Astra integration](docs/ASTRA.md)
+[**Open the interactive demo**](https://williamqiuzy.github.io/robotic-auscultation/) · [Run GPT-6.3 locally](docs/ASTRA.md) · [Simulation results](https://williamqiuzy.github.io/robotic-auscultation/history.html#rebuilt-comparison) · [中文](README.zh-CN.md)
 
-<p align="center"><a href="https://williamqiuzy.github.io/robotic-auscultation/"><img src="docs/drafts/assets/matched-v3-expert-poster.png" width="760" alt="Actual Isaac Sim analytic expert episode; this is not a learned-policy success"></a></p>
+**GPT-6.3 Astra directs an OpenArm replay.** At each checkpoint the agent sees a frame and decides whether to advance, inspect the tool or stop. Try *Inspect* to see the close-up, then *Cancel* to stop before contact.
+
+[![GPT-6.3 inspecting the tool during playback of a recorded Isaac Sim episode](docs/assets/agent/replay.webp)](https://williamqiuzy.github.io/robotic-auscultation/)
+
+### Give the agent a goal
+
+From a checkout with Python 3.10+ and a signed-in Codex CLI with GPT-6.3 Astra access, run
+
+```sh
+python3 -m demo.agent
+```
+
+Open the local URL, select **Run GPT-6.3** and try *“Show the tool up close, then stop before contact.”* Each run uses up to four model calls. The [public player](https://williamqiuzy.github.io/robotic-auscultation/) replays saved decisions without an account.
+
+| Recorded goal | GPT-6.3 playback decisions |
+|---|---|
+| [Full cycle](docs/data/agent-cycle.json) | Approach → contact and release → return |
+| [Inspect](docs/data/agent-inspect.json) | Approach → request a close-up → contact and release → return |
+| [Cancel at park](docs/data/agent-cancel.json) | Approach → stop |
+
+These nine image-based decisions share one archived Isaac Sim recording. The original motion came from GPT-6 Astra and the analytic controller. The separate [native supervisor](docs/astra_native_supervisor_v1.md) now requests GPT-6.3 for high-level skills. The local controller owns all motion and force feedback. **No new Isaac Sim score, hardware run or clinical result is claimed.**
+
+### Research archive
+
+[Train ACT](docs/TRAINING.md) · [Source26 CPU fixtures / native rerun](docs/SOURCE26_REPRODUCTION.md) · [Source28 code / CPU fixtures](docs/SOURCE28_REPRODUCTION.md) · [ACT repair experiment log](docs/drafts/act-recovery-20261106.html) · [Evaluation & benchmark](docs/BENCHMARK.md) · [Astra integration](docs/ASTRA.md)
+
+<details>
+<summary>November 2026 simulation evidence and training results</summary>
 
 ### Closed matched simulation comparison · November 6, 2026
 
@@ -38,6 +65,9 @@ python -m demo.astra_policy --observation examples/astra_observation.json --outp
 The [portable official-ACT training entry point](demo/train_act.py) uses state17/history2, H20/E10, identity-disjoint data, TRAIN-only normalization and full-validation selection. Install NumPy for CPU interface checks. Training also requires the pinned LeRobot/PyTorch environment and your qualified exported arrays. Licensed body assets, original raw arrays, checkpoints and the complete original native environment are not bundled; [reproduction boundaries](docs/TRAINING.md) are explicit.
 
 In that historical release, Astra was proposed as a supervisor above local skills. It consumes RGB (when supplied), depth-derived target geometry, joints and Hall voltage; it cannot change the local contact controller's thresholds. The [integration note](docs/ASTRA.md) separates this prototype from future direct-action and actual simulator evaluations.
+
+
+</details>
 
 ---
 

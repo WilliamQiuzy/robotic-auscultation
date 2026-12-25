@@ -26,7 +26,7 @@ python3 -m sim.ausc_policy.astra_service --port 8123
 
 Supply a fresh random `AUSC_ASTRA_RUN_TOKEN` environment variable, at least 24 characters, to the Mac service and Linux native owner. It is a per-run bridge capability, never an API/account token. Keep it out of configuration JSON and logs. Bind a reverse SSH tunnel from remote `127.0.0.1:8123` to Mac `127.0.0.1:8123`. The service only binds loopback and requires the token on every request. Never copy `auth.json` to the Pod.
 
-The service invokes the already authenticated bundled Codex CLI with exact model `gpt-6-astra`, `--ignore-user-config --ignore-rules --ephemeral --skip-git-repo-check --sandbox read-only --json --output-schema ... -o ... -`. It has a 120-second subprocess timeout, no model fallback or retries, and structured last-response validation. The explicit `--codex` argument can select an equivalent authenticated CLI location. Temporary image/schema/last-response files are removed after each call, including failure. Prompts and image bytes are not logged on the Mac by this service. Existing Codex account state remains local.
+The service invokes the already authenticated bundled Codex CLI with exact model `gpt-6.3-astra`, `--ignore-user-config --ignore-rules --disable shell_tool --disable plugins --ephemeral --skip-git-repo-check --sandbox read-only --json --output-schema ... -o ... -`. It has a 120-second subprocess timeout, no model fallback or retries, and structured last-response validation. The explicit `--codex` argument can select an equivalent authenticated CLI location. Temporary image/schema/last-response files are removed after each call, including failure. Prompts and image bytes are not logged on the Mac by this service. Existing Codex account state remains local.
 
 ## Request and dispatch contract
 
@@ -50,7 +50,7 @@ Each model-visible boundary bundle also carries explicit interpretation fields. 
 
 Camera, Hall simulator, host decoder, calibration and sensor-observer source SHAs are saved in the native sensor manifest and original runtime source inventory. Sensor time, physics-row identity, simulated provenance, decoded voltage/estimate and depth units/mask summary are validated before dispatch. Both camera annotators are finalized before the world stops; a sensor read or teardown failure revokes acceptance. These APIs are source-verified and CPU-tested here; actual Isaac annotator output and native clock preservation still require a Linux run. Restart the Mac service after deploying updated protocol source so its source hashes match Linux.
 
-The service returns `model: gpt-6-astra`, `backend: codex_exec`, inference wall time, filtered turn events including token usage, and a strict decision with exactly `observation_id`, `skill`, `target_id`, `reason`. The three safe boundaries are:
+The service returns `model: gpt-6.3-astra`, `backend: codex_exec`, inference wall time, filtered turn events including token usage, and a strict decision with exactly `observation_id`, `skill`, `target_id`, `reason`. The three safe boundaries are:
 
 | Boundary | Motion choice | Existing executed skill |
 | --- | --- | --- |

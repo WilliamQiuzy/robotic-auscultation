@@ -72,7 +72,7 @@ def bridge(tmp_path,skill=None,mutate=False):
     c.env.state=lambda:deepcopy(state)
     def client(obs,rgb):
         if mutate:state['time_s']+=1/240
-        return dict(model='gpt-6-astra',decision=decision(obs,skill),backend='cpu_test',
+        return dict(model='gpt-6.3-astra',decision=decision(obs,skill),backend='cpu_test',
                     inference_wall_s=.01)
     c._init_astra(client=client,observation_provider=lambda c,b:(observation(b),None),output=tmp_path)
     return c
@@ -121,7 +121,7 @@ def test_motor_source_is_retained_and_supervisor_is_separately_attributed(tmp_pa
     c=bridge(tmp_path);c._move_to_prepose({});c._tick(np.zeros(7),'contact')
     row=c.env.rows[-1]
     assert row['command_source_id']=='given_contact_original_analytic_l3_v1'
-    assert row['supervisor_model']=='gpt-6-astra'
+    assert row['supervisor_model']=='gpt-6.3-astra'
     assert row['expert_demonstration'] is False and row['local_motor_assistance'] is True
     assert row['astra_decision_id']==0
 
@@ -135,9 +135,9 @@ def test_cli_client_pins_model_and_deletes_ephemeral_rgb(tmp_path,monkeypatch):
         return SimpleNamespace(returncode=0,stdout='{"type":"turn.completed","usage":{"input_tokens":1}}\n',stderr='')
     monkeypatch.setattr(m.subprocess,'run',run)
     result=m.CodexClient('/fake/codex')(observation(),b'png')
-    assert result['model']=='gpt-6-astra'
+    assert result['model']=='gpt-6.3-astra'
     argv=seen[0]
-    assert argv[argv.index('--model')+1]=='gpt-6-astra'
+    assert argv[argv.index('--model')+1]=='gpt-6.3-astra'
     assert '--ephemeral' in argv and '--ignore-user-config' in argv
     assert argv[argv.index('--sandbox')+1]=='read-only'
     assert not Path(argv[argv.index('-i')+1]).exists()
@@ -155,7 +155,7 @@ def test_cli_failure_has_no_model_or_analytic_fallback(monkeypatch):
 def config():
     from sim.ausc_policy.astra_native import SCHEMA
     from sim.ausc_policy.m2_given_contact_handoff import POLICY_ID
-    return dict(astra_supervisor=dict(schema=SCHEMA,model='gpt-6-astra',
+    return dict(astra_supervisor=dict(schema=SCHEMA,model='gpt-6.3-astra',
         endpoint='http://127.0.0.1:8123/decision',token_env='AUSC_ASTRA_RUN_TOKEN',timeout_s=150.),
         fresh_expert={},m2_given_contact_control=dict(handoff_policy_id=POLICY_ID,
             metadata=dict(handoff_policy_id=POLICY_ID)))
@@ -164,7 +164,7 @@ def config():
 def test_native_opt_in_forbids_lost_parking_capture_or_act_relabel(monkeypatch):
     from sim.ausc_policy import astra_native as m
     monkeypatch.setenv('AUSC_ASTRA_RUN_TOKEN','x'*32)
-    good=config();assert m.settings(good)['model']=='gpt-6-astra'
+    good=config();assert m.settings(good)['model']=='gpt-6.3-astra'
     for bad in (dict(good,m2_act_deployment={}),
                 dict(good,fresh_expert=dict(raw_multimodal_capture={'enabled':True})),
                 dict(good,m2_given_contact_control=dict(metadata={})),
@@ -186,7 +186,7 @@ def test_failure_before_controller_creation_retains_astra_identity(monkeypatch,t
     def fail(*args,**kwargs):raise ValueError('no verified physical assets')
     monkeypatch.setattr(fresh_expert,'_run_probe',fail)
     result=astra_native.run_native_probe(None,None,tmp_path,config(),{})
-    assert result['success'] is False and result['supervisor_model']=='gpt-6-astra'
+    assert result['success'] is False and result['supervisor_model']=='gpt-6.3-astra'
     assert result['closed_loop_evaluated'] is False and result['local_motor_assistance'] is True
     assert result['astra_decisions']==[]
     assert result['supervisor_configured'] is True and result['supervisor_inference'] is False
@@ -277,4 +277,4 @@ def test_native_astra_preserves_original_local_skill_result_for_strict_plane(mon
         contact_plane_radius_m=.023,plane_tilt_limit_deg=3.,tilt_relaxed=False)))
     result=c.run([(None,row)])
     assert len(seen)==1 and seen[0][0][1] is row
-    assert result['physical_validation'] is False and result['supervisor_model']=='gpt-6-astra'
+    assert result['physical_validation'] is False and result['supervisor_model']=='gpt-6.3-astra'

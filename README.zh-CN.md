@@ -1,6 +1,32 @@
-# 听诊机器人：从仿真专家到学习策略
+# 听诊机器人
 
-**[在线项目演示](https://williamqiuzy.github.io/robotic-auscultation/)** · [English](README.md) · [训练方法](docs/TRAINING.md) · [评测协议](docs/BENCHMARK.md) · [Astra 接入](docs/ASTRA.md) · [source28 代码与 CPU 检查](docs/SOURCE28_REPRODUCTION.md) · [ACT 修复实验记录](docs/drafts/act-recovery-20261106.html)
+[**打开交互演示**](https://williamqiuzy.github.io/robotic-auscultation/) · [接入 GPT-6.3](docs/ASTRA.md) · [历史仿真结果](https://williamqiuzy.github.io/robotic-auscultation/history.html#rebuilt-comparison) · [English](README.md)
+
+**GPT-6.3 Astra 根据画面控制 OpenArm 仿真录像的回放。** 选择「近景复核」可以看到模型调取工具特写，选择「中途取消」可以看到它在接触前停止。
+
+[![GPT-6.3 根据 Isaac Sim 录像中的画面请求近景复核](docs/assets/agent/replay.webp)](https://williamqiuzy.github.io/robotic-auscultation/)
+
+## 给智能体下达指令
+
+使用 Python 3.10 或更高版本和已登录的 Codex CLI，确认账号能使用 GPT-6.3 Astra，然后在仓库根目录运行
+
+```sh
+python3 -m demo.agent
+```
+
+打开终端显示的本地网址，点击「运行 GPT-6.3」，试试输入「先接近 R3，让我看工具的放大画面，看完就停止，不要播放接触」。每次最多调用模型 4 次。在线版直接回放保存的决策，无需登录。
+
+| 场景 | GPT-6.3 实际选择的回放步骤 |
+|---|---|
+| [完整流程](docs/data/agent-cycle.json) | 接近 → 接触与释放 → 返回 |
+| [近景复核](docs/data/agent-inspect.json) | 接近 → 调取特写 → 接触与释放 → 返回 |
+| [中途取消](docs/data/agent-cancel.json) | 接近 → 停止 |
+
+三组共 9 次看图决策，使用同一段已有 Isaac Sim 录像。原动作由 GPT-6 Astra 和本地解析控制器完成。[原生仿真接口](docs/astra_native_supervisor_v1.md)也已切换到 GPT-6.3 做高层技能选择，运动和力控仍由本地控制器负责。本次没有新增 Isaac Sim 成功率、真机或临床验证结果。
+
+## 项目与历史实验
+
+[训练方法](docs/TRAINING.md) · [评测协议](docs/BENCHMARK.md) · [Astra 接入](docs/ASTRA.md) · [source28 代码与 CPU 检查](docs/SOURCE28_REPRODUCTION.md) · [ACT 修复实验记录](docs/drafts/act-recovery-20261106.html)
 
 我们希望让 OpenArm 在 Isaac Sim 中学会对坐姿人体背部的十个听诊点，完成接近、贴合、保持、卸力、撤离和返回。这个 GitHub 项目公开仿真与控制代码、训练入口、实验视频和可检查的量化结果。
 
@@ -51,6 +77,6 @@ python -m demo.astra_policy \
   --output /tmp/astra-request.json
 ```
 
-最后一条默认是 dry run，不调用模型、不执行动作。Astra 先作为基于观测的技能决策器，选择目标、继续本地控制、撤离或中止；后续接上仿真技能桥后，需要用相同场景、执行器和物理门评测，并同时报告调用、干预、延迟和成本。它尚不是完成的多模态听诊策略。
+最后一条命令默认只构建请求，不调用模型，也不会执行动作。使用上方的 `python3 -m demo.agent` 可实际调用 GPT-6.3 控制回放。原生 Isaac Sim 运行另需场景、资产和仿真环境。
 
 公开视频均为实际仿真录像，不含真实患者视频。模型和人体数据的许可证要求仍由各自所有者规定；服务器地址、API 密钥和内部原始资料不在公开仓库中。
