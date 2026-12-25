@@ -1,5 +1,6 @@
 """The new expert capture keeps model results, native media and history distinct."""
 import hashlib
+from demo_tests.article_history import before_translation
 import json
 from pathlib import Path
 import re
@@ -19,12 +20,12 @@ class Source56ExpertPresentation(unittest.TestCase):
         html = re.sub(r'<section\b[^>]*\bid="iteration17-source99-approach-feedback".*?</section>\n', '', html, flags=re.S)
         sections = re.findall(r'<section\b[^>]*\bid="' + ENTRY + r'".*?</section>\n', html, re.S)
         self.assertEqual(len(sections), 1)
-        self.assertEqual(hashlib.sha256(html.replace(sections[0], '', 1).encode()).hexdigest(),
+        self.assertEqual(hashlib.sha256(before_translation(html.replace(sections[0], '', 1).encode())).hexdigest(),
                          '6cea9f8c4e242169043afee4d8024b1386cfda7bcf6d02dc14440d9c08b16dc6')
         self.assertLess(html.index('id="iteration13-source53-balanced"'), html.index('id="' + ENTRY + '"'))
         self.assertLess(html.index('id="' + ENTRY + '"'), html.index('id="evaluation"'))
         self.assertIn('EXPERT', sections[0])
-        self.assertIn('非 ACT 推理录像', sections[0])
+        self.assertIn('without ACT inference', sections[0])
 
     def test_single_expert_stratum_does_not_become_a_model_result(self):
         p = DRAFT / 'evidence/act13-source56-expert-recovery-20261109.public.json'

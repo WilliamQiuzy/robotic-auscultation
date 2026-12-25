@@ -23,6 +23,7 @@ class CodexClient:
         self.executable, self.timeout_s = executable, float(timeout_s)
 
     def __call__(self, obs, rgb):
+        need(rgb is None or isinstance(rgb, bytes), 'One native image required')
         schema = decision_schema(obs)
         started = time.monotonic()
         raw, events = self.invoke(SYSTEM, schema, obs, rgb)
@@ -46,9 +47,18 @@ class CodexClient:
                 '--ignore-rules', '--disable', 'shell_tool', '--disable', 'plugins',
                 '--ephemeral', '--skip-git-repo-check', '--sandbox', 'read-only', '--json',
                 '--output-schema', str(schema_file), '-o', str(output)]
-            if rgb is not None:
-                need(isinstance(rgb, bytes) and 0 < len(rgb) <= MAX_IMAGE_BYTES, 'RGB image size invalid')
-                path = folder/'rgb.png'; path.write_bytes(rgb); command += ['-i', str(path)]
+            # Only offline playback planning accepts a bounded sequence of known frames.
+            if isinstance(rgb, tuple):
+                need(1 <= len(rgb) <= 4, 'Too many playback images')
+                images = rgb
+                command += ['-c', 'model_reasoning_effort="low"']
+            else:
+                images = () if rgb is None else (rgb,)
+            for i, image in enumerate(images):
+                need(isinstance(image, bytes) and 0 < len(image) <= MAX_IMAGE_BYTES, 'RGB image size invalid')
+                path = folder / f'rgb-{i}.png'
+                path.write_bytes(image)
+                command += ['-i', str(path)]
             command += ['-']
             result = subprocess.run(command, input=prompt+'\n\n'+canonical(obs).decode(),
                 capture_output=True, text=True, timeout=self.timeout_s, cwd=folder)

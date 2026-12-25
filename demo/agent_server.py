@@ -6,7 +6,7 @@ import secrets
 import subprocess
 import threading
 
-from .agent import DOCS, Episode, FRAMES, GOALS, VIDEO
+from .agent import DOCS, Episode, FRAMES, GOALS, VIDEO, plan
 from .astra_supervisor import canonical, need
 
 PUBLIC = {'index.html', 'player.css', 'player.js', 'assets/mark.svg',
@@ -53,7 +53,7 @@ def make_server(client, port):
 
         def do_POST(self):
             nonlocal current, ticket
-            if (self.path != '/step' or self.headers.get('Host') != host
+            if (self.path not in ('/step', '/plan') or self.headers.get('Host') != host
                     or self.headers.get('Origin') != 'http://' + host
                     or self.headers.get('X-Session') != key
                     or self.headers.get('Content-Type') != 'application/json'):
@@ -66,6 +66,8 @@ def make_server(client, port):
                     {'mission', 'ticket'}, {'mission', 'ticket', 'goal'}), 'Unexpected request')
                 mission = body['mission']
                 need(isinstance(mission, str) and (mission in GOALS or mission == 'custom'), 'Invalid mission')
+                if self.path == '/plan':
+                    need(body['ticket'] is None, 'Plan cannot resume')
                 if body['ticket'] is None:
                     need(('goal' in body) == (mission == 'custom'), 'Invalid goal')
                 else:
@@ -77,6 +79,9 @@ def make_server(client, port):
             try:
                 if body['ticket'] is None:
                     current = Episode(mission, body.get('goal'))
+                    if self.path == '/plan':
+                        ticket = None
+                        return self.reply(200, canonical(plan(current, client)))
                 elif (current is None or current.mission != body['mission']
                       or not ticket or ticket != body['ticket']):
                     return self.reply(409)

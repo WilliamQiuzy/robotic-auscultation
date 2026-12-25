@@ -133,9 +133,9 @@ class ACT11Source48Preparation(unittest.TestCase):
                         self.assertEqual(ids.count(ref[1:]), 1, ref)
                     else:
                         self.assertTrue((DRAFT / ref).is_file(), ref)
-        self.assertIn('不能记作 0/32', self.section)
-        self.assertIn('高层技能选择', self.section)
-        self.assertIn('104.65 秒采集视频保留其专家干预标签', self.section)
+        self.assertIn('Reporting 0/32 would be incorrect', self.section)
+        self.assertIn('selected high-level skills', self.section)
+        self.assertIn('104.65 s intervention recording retains the expert attribution', self.section)
 
     def test_real_video_hashes_clocks_and_native_report_do_not_accept_whole_batch(self):
         evidence = json.loads((DRAFT / 'evidence/act11-source48-known-train-r3-video-20261109.public.json').read_text())
@@ -165,8 +165,8 @@ class ACT11Source48Preparation(unittest.TestCase):
         self.assertEqual((attrs['preload'], attrs['poster']), ('metadata', evidence['poster']['file']))
         self.assertTrue(any('data-recording-retry' in a for _, a in elements))
         self.assertIn('aria-describedby', attrs)
-        self.assertIn('已知 TRAIN 场景，非留出测试', self.section)
-        self.assertIn('不代表实时执行', self.section)
+        self.assertIn('A known training case, outside the held-out test', self.section)
+        self.assertIn('Playback does not measure real-time execution', self.section)
         serialized = json.dumps(evidence)
         for private in ['/Users/', '/opt/', '/workspace/', '/mnt/', '.npz', '.npy', 'credential', 'ssh']:
             self.assertNotIn(private, serialized)

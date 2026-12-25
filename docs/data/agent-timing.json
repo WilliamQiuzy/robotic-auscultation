@@ -1,0 +1,47 @@
+{
+  "goal": "Approach R3, inspect the tool up close, then stop before contact.",
+  "model": "gpt-6.3-astra",
+  "backend": "codex_exec",
+  "playback_only": true,
+  "actions": [
+    "approach_target",
+    "inspect",
+    "abort"
+  ],
+  "measurement": "Wall seconds inside Codex CLI calls. No video time or simulator run. Plan mode uses all four public views in one low-effort request. Checkpoints uses only the current view and CLI default effort.",
+  "checkpoints": [
+    [
+      7.032,
+      6.482,
+      6.327
+    ],
+    [
+      4.929,
+      6.393,
+      5.144
+    ],
+    [
+      5.749,
+      4.926,
+      5.295
+    ],
+    [
+      12.206,
+      5.255,
+      4.855
+    ],
+    [
+      6.828,
+      4.891,
+      4.937
+    ]
+  ],
+  "plans": [
+    5.869,
+    7.903,
+    5.768,
+    6.692,
+    6.627
+  ],
+  "screen_recording_plan_s": 12.807
+}

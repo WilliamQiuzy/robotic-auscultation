@@ -1,5 +1,6 @@
 """Verify the ACT17 article append and the scope of its actual recordings."""
 import hashlib
+from demo_tests.article_history import before_translation
 import json
 from pathlib import Path
 import re
@@ -18,7 +19,7 @@ class ACT17Source67Presentation(unittest.TestCase):
         sections = re.findall(rb'<section\b[^>]*\bid="' + ENTRY.encode() + rb'".*?</section>\n', page, re.S)
         self.assertEqual(len(sections), 1)
         prior = page.replace(sections[0], b'', 1)
-        self.assertEqual(hashlib.sha256(prior).hexdigest(),
+        self.assertEqual(hashlib.sha256(before_translation(prior)).hexdigest(),
                          '35eca7cbe36b14e13d7ed86e11227bfc517f396b216c1072552959dc64c7c1ec')
         self.assertIn(EVIDENCE.encode(), sections[0])
 

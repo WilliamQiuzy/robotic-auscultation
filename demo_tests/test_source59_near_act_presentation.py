@@ -1,5 +1,6 @@
 """Published claims stay bound to all four actual cases and scoped metrics."""
 import hashlib
+from demo_tests.article_history import before_translation
 import json
 from pathlib import Path
 import re
@@ -22,8 +23,8 @@ class Source59EvidencePresentation(unittest.TestCase):
         html = re.sub(r'<section\b[^>]*\bid="iteration17-source67-known4".*?</section>\n', '', html, flags=re.S)
         html = re.sub(r'<section\b[^>]*\bid="iteration17-source99-approach-feedback".*?</section>\n', '', html, flags=re.S)
         prior = html.replace(sections[0], '', 1).encode()
-        self.assertEqual(hashlib.sha256(prior).hexdigest(), self.e['historical_article_sha256_before_append'])
-        self.assertEqual(hashlib.sha256(prior).hexdigest(), '02d28d8418c8e7cb844a1280edcd701fc9d6139e06648d434beb1d1b1b6594ef')
+        self.assertEqual(hashlib.sha256(before_translation(prior)).hexdigest(), self.e['historical_article_sha256_before_append'])
+        self.assertEqual(hashlib.sha256(before_translation(prior)).hexdigest(), '02d28d8418c8e7cb844a1280edcd701fc9d6139e06648d434beb1d1b1b6594ef')
         self.assertLess(self.html.index('id="iteration13-source58-l3-repair"'), self.html.index('id="'+ENTRY+'"'))
         self.assertLess(self.html.index('id="'+ENTRY+'"'), self.html.index('id="evaluation"'))
 

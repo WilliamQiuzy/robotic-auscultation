@@ -1,5 +1,6 @@
 """Source53 closed control preserves history and the original negative denominator."""
 import hashlib
+from demo_tests.article_history import before_translation
 import json
 from pathlib import Path
 import re
@@ -21,7 +22,7 @@ class Source53Presentation(unittest.TestCase):
         html = re.sub(r'<section\b[^>]*\bid="iteration17-source99-approach-feedback".*?</section>\n', '', html, flags=re.S)
         sections = re.findall(r'<section\b[^>]*\bid="' + ENTRY + r'".*?</section>\n', html, re.S)
         self.assertEqual(len(sections), 1)
-        self.assertEqual(hashlib.sha256(html.replace(sections[0], '', 1).encode()).hexdigest(),
+        self.assertEqual(hashlib.sha256(before_translation(html.replace(sections[0], '', 1).encode())).hexdigest(),
                          '55977b1fb084905f48008faab63cde042bacc6f83b191791289bcb8ed345aaa0')
         self.assertLess(html.index('id="iteration12-v10-postfit"'), html.index('id="' + ENTRY + '"'))
         self.assertLess(html.index('id="' + ENTRY + '"'), html.index('id="evaluation"'))

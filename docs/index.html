@@ -20,8 +20,7 @@
     <span>Robotic Auscultation</span>
   </a>
   <nav>
-    <a href="history.html" data-zh="研究记录" class="history">Research</a>
-    <button id="lang">中文</button>
+    <a href="history.html" class="history">Research</a>
     <a href="https://github.com/WilliamQiuzy/robotic-auscultation" class="source">GitHub ↗</a>
   </nav>
 </header>
@@ -29,12 +28,12 @@
   <section class="intro">
     <div>
       <p class="micro kicker">OPENARM &nbsp; / &nbsp; ISAAC SIM</p>
-      <h1 data-zh="智能体回放">Agentic replay</h1>
+      <h1>Agentic replay</h1>
     </div>
     <div class="modes" role="group" aria-label="Scenario">
-      <button data-mission="cycle" aria-pressed="true" data-zh="完整流程">Full cycle</button>
-      <button data-mission="inspect" aria-pressed="false" data-zh="近景复核">Inspect</button>
-      <button data-mission="cancel" aria-pressed="false" data-zh="中途取消">Cancel</button>
+      <button data-mission="cycle" aria-pressed="true">Full cycle</button>
+      <button data-mission="inspect" aria-pressed="false">Inspect</button>
+      <button data-mission="cancel" aria-pressed="false">Cancel</button>
     </div>
   </section>
   <section class="player" id="demo" aria-label="R3 playback">
@@ -56,12 +55,12 @@
         <span class="micro" id="time">00:00</span>
         <div class="timeline" aria-hidden="true"><progress max="305"></progress><progress max="364"></progress><progress max="453"></progress></div>
         <span class="micro duration">01:52</span>
-        <button id="rate" aria-label="Change playback speed">6×</button>
+        <button id="rate" aria-label="Change playback speed">10×</button>
       </div>
     </div>
     <aside>
       <div class="agent">
-        <div class="micro" id="mode" data-zh="已记录的决策">Recorded decisions</div>
+        <div class="micro" id="mode">Recorded decisions</div>
         <h2>GPT-6.3 Astra</h2>
       </div>
       <div class="steps" aria-live="polite">
@@ -69,40 +68,45 @@
         <p id="caption"></p>
       </div>
       <div class="actions">
-        <button id="run"><span data-zh="本地运行">Run locally</span><span aria-hidden="true">↗</span></button>
-        <button id="stop" hidden data-zh="结束本次运行">End run</button>
+        <button id="run"><span>Run locally</span><span aria-hidden="true">↗</span></button>
+        <button id="stop" hidden>End run</button>
       </div>
     </aside>
   </section>
   <div class="legend">
-    <p data-zh="GPT-6.3 根据画面控制回放。原录像由 GPT-6 Astra 和本地控制器在 Isaac Sim 中完成。">GPT-6.3 directs playback from images. GPT-6 Astra and a local controller produced the original Isaac Sim motion.</p>
-    <div class="links"><a href="https://williamqiuzy.github.io/robotic-auscultation/assets/agent/local-run-zh.mp4" data-zh="中文实测录像 · 40 秒 ↗">Local run · 40 s ↗</a>
-      <a id="trace" href="data/agent-cycle.json" data-zh="查看决策记录 ↗">View trace ↗</a>
+    <p>GPT-6.3 directs playback from images. GPT-6 Astra and a local controller produced the original Isaac Sim motion.</p>
+    <div class="links"><a href="https://williamqiuzy.github.io/robotic-auscultation/assets/agent/local-run.mp4">Watch local run ↗</a>
+      <a id="trace" href="data/agent-cycle.json">View trace ↗</a>
     </div>
   </div>
   <section id="rebuilt-comparison">
-    <p class="micro" data-zh="历史结果">Historical release</p>
-    <a class="history" href="history.html#rebuilt-comparison"><span data-zh="查看三组仿真对照实验">Explore the original matched simulations</span><span>↗</span></a>
+    <p class="micro">Historical release</p>
+    <a class="history" href="history.html#rebuilt-comparison"><span>Explore the original matched simulations</span><span>↗</span></a>
   </section>
 </main>
 <dialog id="setup">
   <form method="dialog"><button aria-label="Close">×</button></form>
-  <p class="micro kicker" data-zh="仅限仿真录像">Playback only</p>
-  <h2 data-zh="接入 GPT-6.3">Connect GPT-6.3</h2>
-  <p data-zh="在已登录 Codex CLI 且有模型权限的电脑上，从仓库根目录运行以下命令。需要 Python 3.10 或更新版本。">From the repository root, use Python 3.10+ and a signed-in Codex CLI with access to GPT-6.3 Astra.</p>
+  <p class="micro kicker">Playback only</p>
+  <h2>Connect GPT-6.3</h2>
+  <p>From the repository root, use Python 3.10+ and a signed-in Codex CLI with access to GPT-6.3 Astra.</p>
   <code>python3 -m demo.agent</code>
-  <p data-zh="打开终端显示的本地链接，选择流程并点击运行。每次最多向模型发送 4 张公开仿真画面，会消耗账户额度。">Open the printed loopback URL, choose a scenario and click Run GPT-6.3. Each run sends up to four public simulation images and uses your account quota.</p>
-  <a href="https://github.com/WilliamQiuzy/robotic-auscultation/blob/main/docs/ASTRA.md" data-zh="安装与运行说明 ↗">Setup and inference guide ↗</a>
+  <p>Open the printed loopback URL, choose a scenario and click Run GPT-6.3. Plan mode sends the recorded views together. Checkpoint mode requests each step separately. Both use your account quota.</p>
+  <a href="https://github.com/WilliamQiuzy/robotic-auscultation/blob/main/docs/ASTRA.md">Setup and inference guide ↗</a>
 </dialog>
 <dialog id="launch">
   <form method="dialog"><button aria-label="Close">×</button></form>
-  <p class="micro kicker" data-zh="仅限录像回放">Playback only</p>
-  <h2 data-zh="给智能体下达指令">Direct the agent</h2>
+  <p class="micro kicker">Playback only</p>
+  <h2>Direct the agent</h2>
   <form id="instruction">
-    <label for="goal" data-zh="输入回放指令，留空会运行已选流程。">Enter a playback goal or leave blank for the selected scenario.</label>
+    <label for="goal">Enter a playback goal or leave blank for the selected scenario.</label>
     <input id="goal" maxlength="160" autocomplete="off" placeholder="Inspect the tool, then stop before contact.">
-    <p data-zh="将通过已登录的 Codex CLI 把指令和最多 4 张公开仿真画面发给 GPT-6.3。会使用账户额度，请勿填写个人或医疗信息。">Your signed-in CLI will send the goal and up to four public frames to GPT-6.3. This uses account quota. Keep private or medical data out.</p>
-    <button type="submit" data-zh="开始推理">Start inference</button>
+    <fieldset>
+      <legend>Decision mode</legend>
+      <label><input type="radio" name="method" value="plan" checked> Plan once <span>All recorded views in one call</span></label>
+      <label><input type="radio" name="method" value="step"> Checkpoints <span>Current view only, up to four calls</span></label>
+    </fieldset>
+    <p>Your CLI sends the goal and public frames to GPT-6.3 using your account quota. Keep private data out.</p>
+    <button type="submit">Start inference</button>
   </form>
 </dialog>
 <noscript>Enable JavaScript to play the decision trace. <a href="history.html">Research archive</a></noscript>

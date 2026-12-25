@@ -1,5 +1,6 @@
 """Bind the notebook append to completed training and the scoped CPU veto."""
 import hashlib
+from demo_tests.article_history import before_translation
 import json
 from pathlib import Path
 import re
@@ -25,7 +26,7 @@ class Source62FieldPresentation(unittest.TestCase):
         html = re.sub(r'<section\b[^>]*\bid="iteration17-source67-known4".*?</section>\n', '', self.html, flags=re.S)
         html = re.sub(r'<section\b[^>]*\bid="iteration17-source99-approach-feedback".*?</section>\n', '', html, flags=re.S)
         prior = html.replace(self.section, '', 1).encode()
-        self.assertEqual(hashlib.sha256(prior).hexdigest(), BASE_ARTICLE_SHA256)
+        self.assertEqual(hashlib.sha256(before_translation(prior)).hexdigest(), BASE_ARTICLE_SHA256)
         self.assertEqual(self.evidence['historical_article_sha256_before_append'], BASE_ARTICLE_SHA256)
         self.assertLess(self.html.index('id="iteration14-source59-near-fit"'), self.html.index('id="' + ENTRY + '"'))
         self.assertLess(self.html.index('id="' + ENTRY + '"'), self.html.index('id="evaluation"'))
@@ -89,7 +90,7 @@ class Source62FieldPresentation(unittest.TestCase):
             'fresh_cases_tested': 0,
             'model_qualified': False,
         })
-        for phrase in ('预设的筛选门槛', '没有执行新的 Isaac 回合', '封存新身份仍未开放', '两种坐姿', '多个轴的正负方向'):
+        for phrase in ('predefined screen', 'No new Isaac episode ran', 'New identities stayed sealed', 'both seated poses', 'in both directions along multiple axes'):
             self.assertIn(phrase, self.section)
 
     def test_public_plot_is_bound_without_private_runtime_metadata(self):

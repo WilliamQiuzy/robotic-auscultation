@@ -112,6 +112,59 @@ class Episode:
         return dict(self.accept(decision), inference_s=elapsed)
 
 
+PLAN_PROMPT = """Plan playback of an archived R3 film. Only the recording is available.
+All attached checkpoint images are known in advance and ordered as listed.
+Return the exact clip_id, ordered actions and a short English summary (12 words).
+From HOME use approach_target to show the approach. At PARKED you may inspect
+once to show DETAIL. Use continue_local_control to show contact and release.
+From RELEASED use retract to finish. Use abort to stop at any point, including
+after inspection if requested. A cancellation at PARKED requires abort there.
+Never skip a segment. No real motion, clinical conclusions or tool use.
+Only follow playback goals. Abort for unrelated or impossible instructions."""
+
+
+def plan(episode, client):
+    """One multimodal turn for a known recording. Never used by the native supervisor."""
+    need(episode.view == 'HOME' and not episode.history, 'Plan must begin at HOME')
+    views = ['HOME', 'PARKED']
+    if episode.mission in ('custom', 'inspect'):
+        views.append('DETAIL')
+    if episode.mission != 'cancel':
+        views.append('RELEASED')
+    images = []
+    for view in views:
+        data = (DOCS / 'assets/agent' / (view.lower() + '.png')).read_bytes()
+        need(digest(data) == FRAMES[view][1], 'Unexpected frame')
+        images.append(data)
+    obs = dict(goal=episode.goal, views=views, cancel_at='PARKED' if episode.mission == 'cancel' else None)
+    obs['clip_id'] = digest(canonical([VIDEO_SHA, obs]))[:16]
+    choices = ['approach_target', 'abort']
+    if 'DETAIL' in views:
+        choices.append('inspect')
+    if 'RELEASED' in views:
+        choices.extend(['continue_local_control', 'retract'])
+    props = dict(clip_id=dict(type='string'), actions=dict(type='array',
+                 items=dict(type='string', enum=choices)),
+                 summary=dict(type='string'))
+    schema = dict(type='object', properties=props, required=list(props), additionalProperties=False)
+    started = time.monotonic()
+    value, _ = client.invoke(PLAN_PROMPT, schema, obs, tuple(images))
+    elapsed = round(time.monotonic() - started, 3)
+    need(isinstance(value, dict) and set(value) == set(props) and value['clip_id'] == obs['clip_id'],
+         'Unbound playback plan')
+    actions = value['actions']
+    need(isinstance(actions, list) and 1 <= len(actions) <= 4, 'Invalid plan length')
+    steps = []
+    for action in actions:
+        need(action in choices, 'Action not available in this recording')
+        frame, _ = episode.observe()
+        steps.append(episode.accept(dict(observation_id=frame['observation_id'], skill=action,
+                                         reason=value['summary'])))
+    need(episode.view in ('END', 'STOPPED'), 'Incomplete plan')
+    return dict(schema='r3-plan-v1', model=MODEL, playback_only=True, video_sha256=VIDEO_SHA,
+                inference_s=elapsed, steps=steps)
+
+
 def record(mission, client):
     episode = Episode(mission)
     steps = []
@@ -125,11 +178,23 @@ def record(mission, client):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--codex', default='codex')
-    parser.add_argument('--record', choices=GOALS, help='write one fresh trace to stdout')
+    commands = parser.add_mutually_exclusive_group()
+    commands.add_argument('--record', choices=GOALS, help='request each checkpoint separately')
+    commands.add_argument('--plan', choices=GOALS, help='plan the recording with one model call')
+    commands.add_argument('--compare', metavar='GOAL', help='time both modes on a public replay goal')
     parser.add_argument('--port', type=int, default=8765)
     args = parser.parse_args()
     client = CodexClient(args.codex)
-    if args.record:
+    if args.plan:
+        print(json.dumps(plan(Episode(args.plan), client), indent=2))
+    elif args.compare is not None:
+        checkpoint = Episode('custom', args.compare)
+        steps = []
+        while checkpoint.view in FRAMES:
+            steps.append(checkpoint.step(client))
+        planned = plan(Episode('custom', args.compare), client)
+        print(json.dumps(dict(checkpoints=steps, plan=planned), indent=2))
+    elif args.record:
         print(json.dumps(record(args.record, client), indent=2))
     else:
         from .agent_server import serve

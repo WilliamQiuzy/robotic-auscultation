@@ -6,7 +6,7 @@ import threading
 import unittest
 from unittest.mock import Mock
 
-from demo.agent import DOCS, Episode, FRAMES, GOALS, MODEL, SCHEMA, VIDEO_SHA, record
+from demo.agent import DOCS, Episode, FRAMES, GOALS, MODEL, SCHEMA, VIDEO_SHA, plan, record
 from demo.agent_server import make_server
 
 
@@ -105,6 +105,51 @@ class TestPlayback(unittest.TestCase):
         self.assertEqual(json.loads(cfg.read_text())['astra_supervisor']['model'], MODEL)
 
 
+class TestReplayPlanning(unittest.TestCase):
+    @staticmethod
+    def model(actions, *, stale=False):
+        client = Mock()
+        client.invoke.side_effect = lambda system, schema, obs, frames: (
+            dict(clip_id='stale' if stale else obs['clip_id'], actions=actions, summary='Test plan'), [])
+        return client
+
+    def test_one_turn_validates_every_transition(self):
+        for mission, actions, count in [
+            ('cycle', ['approach_target', 'continue_local_control', 'retract'], 3),
+            ('cancel', ['approach_target', 'abort'], 2),
+            ('inspect', ['approach_target', 'inspect', 'continue_local_control', 'retract'], 4),
+        ]:
+            with self.subTest(mission=mission):
+                client = self.model(actions)
+                result = plan(Episode(mission), client)
+                client.invoke.assert_called_once()
+                _, _, obs, images = client.invoke.call_args.args
+                self.assertEqual(len(images), count)
+                self.assertEqual(len(obs['views']), count)
+                self.assertEqual([s['skill'] for s in result['steps']], actions)
+                self.assertEqual(result['model'], MODEL)
+                self.assertTrue(result['playback_only'])
+                self.assertNotIn('inference_s', result['steps'][0])
+
+    def test_rejects_invalid_plans_before_releasing_any_step(self):
+        for mission, actions in [
+            ('cycle', []), ('cycle', ['approach_target']), ('cycle', ['retract']),
+            ('cycle', ['approach_target', 'inspect', 'abort']), ('cycle', ['abort', 'retract']),
+            ('inspect', ['approach_target', 'continue_local_control', 'retract']),
+            ('cancel', ['approach_target', 'continue_local_control', 'retract']),
+            ('inspect', ['approach_target', 'inspect', 'inspect', 'abort']),
+        ]:
+            with self.subTest(actions=actions), self.assertRaises(ValueError):
+                plan(Episode(mission), self.model(actions))
+        with self.assertRaisesRegex(ValueError, 'Unbound'):
+            plan(Episode('cycle'), self.model(['abort'], stale=True))
+
+    def test_native_entry_point_rejects_lookahead(self):
+        from demo.astra_service import CodexClient
+        with self.assertRaisesRegex(ValueError, 'One native image required'):
+            CodexClient('codex')({}, (b'first', b'future'))
+
+
 class TestAgentServer(unittest.TestCase):
     def setUp(self):
         self.client = Mock()
@@ -138,16 +183,29 @@ class TestAgentServer(unittest.TestCase):
         self.client.invoke.assert_not_called()
 
     def test_instruction_then_single_use_continuation(self):
-        status, raw = self.request('POST', '/step', dict(mission='custom', ticket=None, goal='先看近景'), self.headers)
+        status, raw = self.request('POST', '/step', dict(mission='custom', ticket=None, goal='Inspect first'), self.headers)
         self.assertEqual(status, 200)
         body = dict(mission='custom', ticket=json.loads(raw)['ticket'])
-        self.assertEqual(self.client.invoke.call_args.args[2]['goal'], '先看近景')
+        self.assertEqual(self.client.invoke.call_args.args[2]['goal'], 'Inspect first')
         status, raw = self.request('POST', '/step', body, self.headers)
         self.assertEqual(status, 200)
         self.assertEqual(json.loads(raw)['step']['next_view'], 'STOPPED')
         self.assertIsNone(json.loads(raw)['ticket'])
         self.assertEqual(self.request('POST', '/step', body, self.headers)[0], 409)
         self.assertEqual(self.client.invoke.call_count, 2)
+
+    def test_one_shot_endpoint_rejects_partial_plans_and_reuse(self):
+        body = dict(mission='custom', goal='Inspect and stop', ticket=None)
+        self.client.invoke.side_effect = TestReplayPlanning.model(
+            ['approach_target', 'inspect', 'abort']).invoke.side_effect
+        self.assertEqual(self.request('POST', '/plan', body)[0], 403)
+        self.assertEqual(self.request('POST', '/plan', dict(body, ticket='bad'), self.headers)[0], 400)
+        status, data = self.request('POST', '/plan', body, self.headers)
+        self.assertEqual(status, 200)
+        self.assertEqual(json.loads(data)['steps'][-1]['next_view'], 'STOPPED')
+        self.client.invoke.assert_called_once()
+        self.client.invoke.side_effect = TestReplayPlanning.model(['approach_target']).invoke.side_effect
+        self.assertEqual(self.request('POST', '/plan', body, self.headers)[0], 503)
 
     def test_inference_error_does_not_disclose_process_output(self):
         self.client.invoke.side_effect = RuntimeError('private error detail')

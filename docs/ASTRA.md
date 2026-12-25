@@ -12,11 +12,14 @@ python3 -m demo.agent
 Open the printed loopback URL. Select a scenario and click **Run GPT-6.3**. Enter a goal such as *“Zoom in on the tool and stop after the close-up”* or leave the goal blank for the selected scenario. **Start inference** submits the request. The CLI sends the goal and a public simulation image per step through your account. Keep private information out of the prompt. Nothing is submitted by opening the page or switching presets.
 
 * **Recorded decisions** plays the saved steps. The duration beside each step is the measured model call time. The speed control changes video time only.
-* **Local inference** requests one decision per checkpoint and pauses playback while waiting. A close-up adds one step. A run makes at most four calls. End run stops playback and prevents further steps. An in-flight request may finish.
+* **Plan once** is the local default for recorded video. GPT-6.3 receives the available views together and returns an ordered sequence of playback actions. The server checks the entire plan before releasing any actions. The player checks every transition and lets the operator stop immediately. The single time above the sequence is the full model wait.
+* **Checkpoints** requests one decision per checkpoint and pauses playback while waiting. A close-up adds one step. A run makes at most four calls. End run stops playback and prevents further steps. An in-flight request may finish.
 * **Cancel** simulates an operator cancellation at the parked checkpoint. Both the server and player veto advancing past it. With a custom goal the model chooses the playback route. Use End run for an immediate operator stop.
 * Timeouts, invalid actions and model errors stop the episode. There is no automatic fallback to a stored choice. Use the replay control for a new offline playback.
 
-[Watch a full local session](https://williamqiuzy.github.io/robotic-auscultation/assets/agent/local-run-zh.mp4) with the Chinese goal “接近 R3，放大看一下工具，接触前就停。” (“Approach R3, zoom in on the tool, then stop before contact.”). GPT-6.3 selected `approach_target`, `inspect` and `abort`. The 39.6-second recording includes model waits of 7.118, 7.495 and 5.533 seconds. The underlying simulation clip plays at 6×. This is a separate custom request, independent of the three published presets.
+[Watch an English session](https://williamqiuzy.github.io/robotic-auscultation/assets/agent/local-run.mp4) using the goal “Approach R3, inspect the tool up close, then stop before contact.” GPT-6.3 returned `approach_target`, `inspect` and `abort` in one call. The uncut 30.92 s recording includes 12.807 s of model wait. The simulation clip plays at 10×.
+
+Planning uses known future frames from a fixed recording. Native simulation keeps its causal, single-observation protocol. The local motion and force controller never receives a playback plan.
 
 To save a fresh trace for comparison, run the following command with `cycle`, `inspect` or `cancel`. Model outputs and timings can vary.
 
@@ -27,6 +30,25 @@ python3 -m demo.agent --record inspect > my-inspection.json
 The three published [cycle](data/agent-cycle.json), [inspection](data/agent-inspect.json) and [cancellation](data/agent-cancel.json) traces cover nine decisions on **one** archived [R3 recording](drafts/assets/matched-v3-astra.mp4). The [original evidence](evidence/rebuilt-matched-20261106-v3.json) identifies case `p001030-p000476_a001231_f0023-r3`. At 10 fps the frames immediately at or before the original 0, 30.5167 and 66.9125 second pauses are 0, 305 and 669. The optional detail is the 192 × 156 crop at (288, 204) from frame 305. The player verifies the movie digest. The local agent also checks all input image digests and binds decisions to the current goal, frame and prior choices.
 
 This playback protocol has no actuator interface, depth measurements, force feedback or success labels. The November 2026 8/8 result belongs to the original GPT-6 Astra and analytic expert in Isaac Sim. GPT-6.3 has not been scored in those native scenes.
+
+## Replay timing
+
+The same English goal was run five times per mode on one Mac with Codex CLI 0.174.0. Each run used the public R3 footage and fresh model requests. All ten runs chose approach, inspect and stop. Times are the sum of elapsed CLI calls per run, including process startup and network latency. Playback time is excluded.
+
+| Mode | Calls per run | Median | Range |
+|---|---:|---:|---:|
+| Checkpoints | 3 | 16.656 s | 15.970–22.316 s |
+| Plan once | 1 | 6.627 s | 5.768–7.903 s |
+
+[Raw observations](data/agent-timing.json) include the separate screen recording, where one call took 12.807 s. The timing runs used the same model but different inputs and reasoning settings. Checkpoints uses the CLI default effort, one frame per request. Plan once uses low effort and all available views. This small sample describes the two playback modes together. It cannot separate the effect of batching from the effort setting or predict a service-level latency.
+
+The following command compares both paths with fresh inference. It uses up to five calls and prints decisions and timings.
+
+```sh
+python3 -m demo.agent --compare 'Approach R3, inspect the tool up close, then stop before contact.'
+```
+
+To request just one plan for a preset, run `python3 -m demo.agent --plan inspect`. Use `--record inspect` for step-by-step decisions. A plan is rejected in full if it skips a required view, proceeds after cancellation, requests an unavailable action or fails to finish.
 
 ## Native simulation bridge
 

@@ -12,11 +12,11 @@ for (const link of document.querySelectorAll('.history')) link.href = historyURL
 
 const frames = { HOME: 0, PARKED: 305, DETAIL: 305, RELEASED: 669, END: 1122 };
 const actions = {
-  approach_target: ['Approach', '接近目标', 'PARKED'],
-  inspect: ['Inspect view', '复核近景', 'DETAIL'],
-  continue_local_control: ['Contact & release', '接触与释放', 'RELEASED'],
-  retract: ['Return home', '返回原位', 'END'],
-  abort: ['Stop', '停止', 'STOPPED'],
+  approach_target: ['Approach', 'PARKED'],
+  inspect: ['Inspect view', 'DETAIL'],
+  continue_local_control: ['Contact & release', 'RELEASED'],
+  retract: ['Return home', 'END'],
+  abort: ['Stop', 'STOPPED'],
 };
 const videoSHA = 'eea1cf26db62ded7f762c9c5585187313f5c0d9cc78c1a6ccd47cf8eaa5c8b10';
 // Decode a verified, local blob so seeks work even on hosts without HTTP Range.
@@ -31,11 +31,7 @@ async function loadMovie() {
 const movie = loadMovie();
 const motion = matchMedia('(prefers-reduced-motion: reduce)');
 const segments = document.querySelectorAll('progress');
-const texts = [...document.querySelectorAll('[data-zh]')];
-for (const el of texts) el.dataset.en = el.textContent;
-let language = 'en';
-const tr = (en, zh) => language === 'en' ? en : zh;
-let run, rate = 6;
+let run, rate = 10;
 
 function check(ok) {
   if (!ok) throw new Error('Playback contract mismatch');
@@ -49,15 +45,39 @@ function validate(step, r) {
   check(step.view === r.view && step.frame === frames[r.view] &&
     step.operator === (cancelled ? 'cancel' : 'active') &&
     typeof step.reason === 'string' && step.reason.trim() && step.reason.length <= 220 &&
-    Number.isFinite(step.inference_s) && step.inference_s >= 0);
+    (r.plan || (Number.isFinite(step.inference_s) && step.inference_s >= 0)));
   check(step.skill === 'abort' || (!cancelled && (
     (step.skill === 'inspect' && r.view === 'PARKED') ||
     (step.skill === expected[r.view] && !(r.view === 'PARKED' && !r.goal && r.mission === 'inspect'))
   )));
-  check(step.next_view === actions[step.skill][2]);
+  check(step.next_view === actions[step.skill][1]);
 }
 
 async function nextStep(r) {
+  if (r.plan) {
+    if (!r.trace) {
+      const response = await fetch('/plan', {
+        method: 'POST', headers: {'Content-Type': 'application/json', 'X-Session': session},
+        body: JSON.stringify({mission: r.goal ? 'custom' : r.mission, ticket: null,
+          goal: r.goal || undefined}), signal: r.abort.signal,
+      });
+      check(response.ok);
+      const data = await response.json();
+      check(data.schema === 'r3-plan-v1' && data.model === 'gpt-6.3-astra' &&
+        data.playback_only === true && data.video_sha256 === videoSHA &&
+        Number.isFinite(data.inference_s) && data.inference_s >= 0 && data.steps.length <= 4);
+      // Validate the entire plan before showing the first moving frame.
+      const trial = {...r};
+      for (const step of data.steps) {
+        validate(step, trial);
+        trial.view = step.next_view;
+      }
+      check(['END', 'STOPPED'].includes(trial.view));
+      r.trace = data.steps;
+      r.planTime = data.inference_s;
+    }
+    return r.trace[r.steps.length];
+  }
   if (r.live) {
     const response = await fetch('/step', {
       method: 'POST', headers: {'Content-Type': 'application/json', 'X-Session': session},
@@ -86,21 +106,24 @@ function updatePanel() {
   const r = run;
   const latest = r.steps.at(-1);
   const active = !r.ended && r.live;
-  $('mode').textContent = r.live ? tr('Local inference', '本地调用模型') : tr('Recorded decisions', '已记录的决策');
+  $('mode').textContent = r.plan ?
+    (r.planTime == null ? 'Planning replay' : 'One call · ' + r.planTime.toFixed(1) + 's') :
+    r.live ? 'Live checkpoints' : 'Recorded decisions';
   $('mode').classList.toggle('live', r.live);
   $('run').hidden = active;
   $('stop').hidden = !active;
-  if (session) $('run').firstElementChild.textContent = tr('Run GPT-6.3', '运行 GPT-6.3');
+  if (session) $('run').firstElementChild.textContent = 'Run GPT-6.3';
   $('trace').hidden = r.live;
   $('trace').href = 'data/agent-' + r.mission + '.json';
-  $('camera').textContent = r.detail ? tr('Detail', '局部') : 'CAM 01';
-  $('play').setAttribute('aria-label', r.paused || r.ended ? tr('Play replay', '播放') : tr('Pause', '暂停'));
+  $('camera').textContent = r.detail ? 'Detail' : 'CAM 01';
+  $('play').setAttribute('aria-label', r.paused || r.ended ? 'Play replay' : 'Pause');
   $('symbol').setAttribute('d', r.paused || r.ended ? 'M6 3l15 9L6 21z' : 'M5 4h5v16H5zm9 0h5v16h-5z');
   $('log').replaceChildren();
   const planned = ['approach_target', 'continue_local_control', 'retract'];
   if ((!r.goal && r.mission === 'inspect') || r.steps.some(s => s.skill === 'inspect')) planned.splice(1, 0, 'inspect');
   if (!r.goal && r.mission === 'cancel') planned.splice(1, 2, 'abort');
-  if (r.goal) planned.splice(0, planned.length, ...r.steps.map(s => s.skill));
+  if (r.plan && r.trace) planned.splice(0, planned.length, ...r.trace.map(s => s.skill));
+  else if (r.goal) planned.splice(0, planned.length, ...r.steps.map(s => s.skill));
   if (latest?.skill === 'abort') planned.length = r.steps.length;
   planned.forEach((skill, i) => {
     const step = r.steps[i];
@@ -109,21 +132,21 @@ function updatePanel() {
     item.className = done ? 'done' : step ? 'current' : '';
     const marker = document.createElement('b');
     marker.textContent = done ? '✓' : i + 1;
-    item.append(marker, tr(...actions[step?.skill || skill]));
-    if (step) {
+    item.append(marker, actions[step?.skill || skill][0]);
+    if (step && !r.plan) {
       const timing = document.createElement('em');
       timing.textContent = step.inference_s.toFixed(1) + 's';
-      timing.title = tr('Model inference time', '模型推理耗时');
+      timing.title = 'Model inference time';
       item.append(timing);
     }
     $('log').append(item);
   });
-  $('caption').textContent = latest?.reason || r.goal || tr('Reading the first frame…', '正在读取首帧…');
-  const notice = r.error ? tr('Stopped · Check video or model access', '已停止，请检查录像或模型权限') :
-    r.success ? tr('Replay complete', '回放结束') :
-    r.ended ? tr('Playback stopped', '回放已停止') :
-    r.waiting && r.live ? tr('Waiting for GPT-6.3…', '等待 GPT-6.3…') :
-    r.paused ? tr('Paused', '已暂停') : '';
+  $('caption').textContent = latest?.reason || r.goal || 'Reading the first frame…';
+  const notice = r.error ? 'Stopped · Check video or model access' :
+    r.success ? 'Replay complete' :
+    r.ended ? 'Playback stopped' :
+    r.waiting && r.live ? 'Waiting for GPT-6.3…' :
+    r.paused ? 'Paused' : '';
   $('notice').textContent = notice;
   $('notice').hidden = !notice;
 }
@@ -195,12 +218,12 @@ async function decide(r) {
   }
 }
 
-function start(mission, live = false, paused = false, goal = '') {
+function start(mission, live = false, paused = false, goal = '', plan = false) {
   if (run) run.abort.abort();
   film.pause();
   film.currentTime = 0;
   ctx.clearRect(0, 0, 1280, 720);
-  run = {mission, live, goal, paused, steps: [], ticket: null, view: 'HOME', limit: 0,
+  run = {mission, live, goal, plan, paused, steps: [], ticket: null, view: 'HOME', limit: 0,
     abort: new AbortController(), lastTick: performance.now()};
   for (const button of document.querySelectorAll('[data-mission]')) {
     button.setAttribute('aria-pressed', !goal && button.dataset.mission === mission);
@@ -223,8 +246,8 @@ function tick(now) {
     film.pause();
     film.currentTime = r.limit / 10;
     decide(r);
-  } else if (!film.paused && r.lastTime !== film.currentTime) {
-    r.lastTime = film.currentTime;
+  } else if (!film.paused && r.lastTime !== Math.floor(film.currentTime * 10)) {
+    r.lastTime = Math.floor(film.currentTime * 10);
     draw();
   }
 }
@@ -263,20 +286,12 @@ $('instruction').onsubmit = event => {
   const goal = $('goal').value.trim();
   $('goal').value = '';
   $('launch').close();
-  start(run.mission, true, false, goal);
+  start(run.mission, true, false, goal, $('instruction').elements.method.value === 'plan');
 };
 $('rate').onclick = () => {
   rate = ({1: 3, 3: 6, 6: 10, 10: 1})[rate];
   film.playbackRate = rate;
   $('rate').textContent = rate + '×';
-};
-$('lang').onclick = () => {
-  language = tr('zh', 'en');
-  document.documentElement.lang = language;
-  $('lang').textContent = tr('中文', 'EN');
-  $('goal').placeholder = tr('Inspect the tool, then stop before contact.', '先看工具近景，接触之前停下。');
-  for (const el of texts) el.textContent = el.dataset[language];
-  updatePanel();
 };
 document.addEventListener('visibilitychange', () => {
   if (document.hidden && run.live && !run.ended && !run.paused) toggle();

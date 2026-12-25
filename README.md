@@ -1,8 +1,8 @@
 # Robotic Auscultation
 
-[**Open the interactive demo**](https://williamqiuzy.github.io/robotic-auscultation/) · [Watch a custom GPT-6.3 run · 40 s](https://williamqiuzy.github.io/robotic-auscultation/assets/agent/local-run-zh.mp4) · [Run GPT-6.3 locally](docs/ASTRA.md) · [Simulation results](https://williamqiuzy.github.io/robotic-auscultation/history.html#rebuilt-comparison) · [中文](README.zh-CN.md)
+[**Open the interactive demo**](https://williamqiuzy.github.io/robotic-auscultation/) · [Watch a single-call run · 31 s](https://williamqiuzy.github.io/robotic-auscultation/assets/agent/local-run.mp4) · [Run GPT-6.3 locally](docs/ASTRA.md) · [Simulation results](https://williamqiuzy.github.io/robotic-auscultation/history.html#rebuilt-comparison)
 
-**GPT-6.3 Astra directs an OpenArm replay.** At each checkpoint the agent sees a frame and decides whether to advance, inspect the tool or stop. Try *Inspect* to see the close-up, then *Cancel* to stop before contact.
+**GPT-6.3 Astra directs an OpenArm replay.** The agent can plan the sequence in one call or decide at each checkpoint. Try *Inspect* to see the close-up, then *Cancel* to stop before contact.
 
 [![GPT-6.3 inspecting the tool during playback of a recorded Isaac Sim episode](docs/assets/agent/replay.webp)](https://williamqiuzy.github.io/robotic-auscultation/)
 
@@ -14,7 +14,9 @@ From a checkout with Python 3.10+ and a signed-in Codex CLI with GPT-6.3 Astra a
 python3 -m demo.agent
 ```
 
-Open the local URL, select **Run GPT-6.3** and try *“Show the tool up close, then stop before contact.”* Each run uses up to four model calls. The [public player](https://williamqiuzy.github.io/robotic-auscultation/) replays saved decisions without an account.
+Open the local URL, select **Run GPT-6.3** and try *“Show the tool up close, then stop before contact.”* **Plan once** sends the recorded views in a single request. **Checkpoints** sends only the current view at each step, using up to four requests. The [public player](https://williamqiuzy.github.io/robotic-auscultation/) replays saved decisions without an account.
+
+For the same English inspection request, the median time waiting for GPT-6.3 fell from **16.66 s** across three calls to **6.63 s** in one call. Both modes chose the same actions in all five runs per mode. These [replay timings](docs/ASTRA.md#replay-timing) exclude video time and do not measure native control speed.
 
 | Recorded goal | GPT-6.3 playback decisions |
 |---|---|
@@ -145,8 +147,6 @@ configs/ausc_policy/  experiment configurations
 reports/ausc_policy/  experiment reports
 tests/                tests for sim/ausc_policy
 ```
-
-Some design notes and experiment reports are written in Chinese.
 
 ## Running the tests
 

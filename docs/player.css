@@ -73,7 +73,6 @@ dialog::backdrop{background:#101614aa}
 dialog form{float:right;font-size:28px;line-height:1}
 dialog p:not(.micro){margin:18px 0;font-size:15px;line-height:1.55}
 code{display:block;color:white;background:#19211f;border-radius:9px;padding:15px}
-:lang(zh) h1,:lang(zh) .brand{letter-spacing:-.03em}
 @media(max-width:1120px){
  body{width:93%}.screen{width:69%}aside{width:31%;padding:22px}
  .transport{height:54px}.steps{margin:15px 0}#caption{padding-top:12px;margin-top:14px}
@@ -97,6 +96,13 @@ code{display:block;color:white;background:#19211f;border-radius:9px;padding:15px
 }
 @media(max-width:370px){.brand{font-size:14px}nav{gap:10px}.agent{align-items:start;flex-direction:column;gap:10px}.duration{display:none}}
 #instruction{margin-top:20px;font-size:15px}
-#instruction input{display:block;width:100%;padding:12px;border:1px solid #808785;border-radius:7px;font:inherit;margin-top:12px}
+#instruction #goal{display:block;width:100%;padding:12px;border:1px solid #808785;border-radius:7px;font:inherit;margin-top:12px}
 #instruction p{font-size:13px;color:#56635f}
 #instruction button{width:100%;padding:12px;background:var(--ink);color:white;border-radius:7px}
+#instruction fieldset{border:0;padding:0;margin:18px 0}
+#instruction legend{font-weight:750;margin-bottom:5px}
+#instruction fieldset label{display:block;cursor:pointer;padding:6px 0;font-weight:650}
+#instruction input[type=radio]{margin:0 6px 0 0;accent-color:#19211f}
+#instruction fieldset span{display:block;padding-left:23px;color:#56635f;font-size:13px;font-weight:450}
+#caption{overflow-wrap:anywhere}
+dialog{max-height:90dvh;overflow:auto}
