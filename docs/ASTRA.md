@@ -16,6 +16,8 @@ Open the printed loopback URL. Select a scenario and click **Run GPT-6.3**. Ente
 * **Cancel** simulates an operator cancellation at the parked checkpoint. Both the server and player veto advancing past it. With a custom goal the model chooses the playback route. Use End run for an immediate operator stop.
 * Timeouts, invalid actions and model errors stop the episode. There is no automatic fallback to a stored choice. Use the replay control for a new offline playback.
 
+[Watch a full local session](https://williamqiuzy.github.io/robotic-auscultation/assets/agent/local-run-zh.mp4) with the Chinese goal “接近 R3，放大看一下工具，接触前就停。” (“Approach R3, zoom in on the tool, then stop before contact.”). GPT-6.3 selected `approach_target`, `inspect` and `abort`. The 39.6-second recording includes model waits of 7.118, 7.495 and 5.533 seconds. The underlying simulation clip plays at 6×. This is a separate custom request, independent of the three published presets.
+
 To save a fresh trace for comparison, run the following command with `cycle`, `inspect` or `cancel`. Model outputs and timings can vary.
 
 ```sh

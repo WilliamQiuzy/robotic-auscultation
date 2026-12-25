@@ -1,6 +1,6 @@
 # Robotic Auscultation
 
-[**Open the interactive demo**](https://williamqiuzy.github.io/robotic-auscultation/) · [Run GPT-6.3 locally](docs/ASTRA.md) · [Simulation results](https://williamqiuzy.github.io/robotic-auscultation/history.html#rebuilt-comparison) · [中文](README.zh-CN.md)
+[**Open the interactive demo**](https://williamqiuzy.github.io/robotic-auscultation/) · [Watch a custom GPT-6.3 run · 40 s](https://williamqiuzy.github.io/robotic-auscultation/assets/agent/local-run-zh.mp4) · [Run GPT-6.3 locally](docs/ASTRA.md) · [Simulation results](https://williamqiuzy.github.io/robotic-auscultation/history.html#rebuilt-comparison) · [中文](README.zh-CN.md)
 
 **GPT-6.3 Astra directs an OpenArm replay.** At each checkpoint the agent sees a frame and decides whether to advance, inspect the tool or stop. Try *Inspect* to see the close-up, then *Cancel* to stop before contact.
 

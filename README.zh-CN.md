@@ -1,6 +1,6 @@
 # 听诊机器人
 
-[**打开交互演示**](https://williamqiuzy.github.io/robotic-auscultation/) · [接入 GPT-6.3](docs/ASTRA.md) · [历史仿真结果](https://williamqiuzy.github.io/robotic-auscultation/history.html#rebuilt-comparison) · [English](README.md)
+[**打开交互演示**](https://williamqiuzy.github.io/robotic-auscultation/) · [中文指令实测 · 40 秒](https://williamqiuzy.github.io/robotic-auscultation/assets/agent/local-run-zh.mp4) · [接入 GPT-6.3](docs/ASTRA.md) · [历史仿真结果](https://williamqiuzy.github.io/robotic-auscultation/history.html#rebuilt-comparison) · [English](README.md)
 
 **GPT-6.3 Astra 根据画面控制 OpenArm 仿真录像的回放。** 选择「近景复核」可以看到模型调取工具特写，选择「中途取消」可以看到它在接触前停止。
 
