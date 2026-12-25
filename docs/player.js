@@ -28,7 +28,7 @@ async function loadMovie() {
   check(Array.from(new Uint8Array(hash), b => b.toString(16).padStart(2, '0')).join('') === videoSHA);
   film.src = URL.createObjectURL(new Blob([bytes], {type: 'video/mp4'}));
 }
-const movie = loadMovie();
+let movie;
 const motion = matchMedia('(prefers-reduced-motion: reduce)');
 const segments = document.querySelectorAll('progress');
 let run, rate = 10;
@@ -198,6 +198,7 @@ async function decide(r) {
   r.waiting = true;
   updatePanel();
   try {
+    movie ??= loadMovie();
     await movie;
     if (r !== run || r.ended) return;
     const step = await nextStep(r);
@@ -219,6 +220,7 @@ async function decide(r) {
 }
 
 function start(mission, live = false, paused = false, goal = '', plan = false) {
+
   if (run) run.abort.abort();
   film.pause();
   film.currentTime = 0;
@@ -236,6 +238,7 @@ function start(mission, live = false, paused = false, goal = '', plan = false) {
 function tick(now) {
   requestAnimationFrame(tick);
   const r = run;
+  if (!r) return;
   const elapsed = now - r.lastTick;
   r.lastTick = now;
   if (r.ended || r.paused || r.waiting) return;
@@ -253,6 +256,7 @@ function tick(now) {
 }
 
 function toggle() {
+  if (!run) return initializeAgent();
   if (run.ended) return start(run.mission);
   run.paused = !run.paused;
   if (run.paused) film.pause();
@@ -274,9 +278,10 @@ for (const button of document.querySelectorAll('[data-mission]')) {
   button.onclick = () => start(button.dataset.mission);
 }
 $('play').onclick = toggle;
-$('reset').onclick = () => start(run.mission);
+$('reset').onclick = () => start(run?.mission || 'cycle');
 $('stop').onclick = () => finish(run, 'operator');
 $('run').onclick = () => {
+  initializeAgent();
   if (!run.paused && !run.ended) toggle();
   $(session ? 'launch' : 'setup').showModal();
 };
@@ -294,7 +299,18 @@ $('rate').onclick = () => {
   $('rate').textContent = rate + '×';
 };
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden && run.live && !run.ended && !run.paused) toggle();
+  if (document.hidden && run?.live && !run.ended && !run.paused) toggle();
 });
-start('cycle', false, motion.matches);
+// Load the archived movie only when its player enters the viewport.
+function initializeAgent() {
+  if (!run) start('cycle', false, motion.matches);
+}
+if (session && !location.hash) $('agent').scrollIntoView();
+if (window.IntersectionObserver) {
+  const viewport = new IntersectionObserver(([entry]) => {
+    if (entry.intersectionRatio >= .15) initializeAgent();
+    else if (run && !run.ended && !run.paused) toggle();
+  }, {threshold: .15});
+  viewport.observe($('demo'));
+} else initializeAgent();
 requestAnimationFrame(tick);

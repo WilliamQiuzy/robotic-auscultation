@@ -1,0 +1,8 @@
+# Separate Python 3.11 environment for the seated contact study.
+bpy==4.5.18
+mujoco==4.2.0
+numpy==1.26.4
+scipy==1.17.1
+pycollada==0.9.3
+pillow==13.0.0
+resvg-py==0.6.0

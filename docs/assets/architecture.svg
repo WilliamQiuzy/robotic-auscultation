@@ -1,0 +1,88 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1360 776" width="1360" height="776" font-family="Manrope, Arial, sans-serif" role="img" aria-labelledby="title desc">
+<title id="title">Robotic auscultation architecture</title>
+<desc id="desc">Independent native supervision and contact simulation loops. Recorded agent decisions control playback only.</desc>
+<rect width="1360" height="776" fill="white"/>
+<g transform="translate(40,35)">
+<text x="0" y="26" fill="#006f62" font-size="22" font-weight="700" text-anchor="start" letter-spacing="0">01</text>
+<text x="54" y="26" fill="#182825" font-size="30" font-weight="740" text-anchor="start" letter-spacing="-0.8">Native supervision</text>
+<text x="1280" y="24" fill="#006f62" font-size="17" font-weight="700" text-anchor="end" letter-spacing="2.2">ISAAC SIM</text>
+<g transform="translate(0,51)">
+<rect width="281" height="171" rx="13" fill="#f3f6f3"/>
+<g transform="translate(21,16) scale(.87)" fill="none" stroke="#006f62" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="8" width="39" height="25" rx="5"/><circle cx="13" cy="20.5" r="6"/><circle cx="31" cy="20.5" r="4"/><path d="M15 39h13m-6-6v6"/></g>
+<text x="22" y="85" fill="#182825" font-size="24" font-weight="730" text-anchor="start" letter-spacing="-0.68">Observation</text>
+<text x="22" y="118" fill="#445954" font-size="19" font-weight="480" text-anchor="start" letter-spacing="0">RGB-D, joints and Hall</text>
+<text x="22" y="145" fill="#445954" font-size="19" font-weight="480" text-anchor="start" letter-spacing="0">Prescribed target pose</text>
+<path d="M288 85h36m-9-7 9 7-9 7" stroke="#006f62" fill="none" stroke-width="2.5"/>
+</g>
+<g transform="translate(333,51)">
+<rect width="281" height="171" rx="13" fill="#182825"/>
+<g transform="translate(21,16) scale(.87)" fill="none" stroke="#8adecc" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 22h9m14 0h6l4-12m-4 12 4 12M12 22l7-9 7 9-7 9z"/><circle cx="37" cy="7" r="3"/><circle cx="37" cy="37" r="3"/></g>
+<text x="22" y="85" fill="white" font-size="24" font-weight="730" text-anchor="start" letter-spacing="-0.68">GPT-6.3 Astra</text>
+<text x="22" y="118" fill="#e0ebe7" font-size="19" font-weight="480" text-anchor="start" letter-spacing="0">Select a permitted skill</text>
+<text x="22" y="145" fill="#e0ebe7" font-size="19" font-weight="480" text-anchor="start" letter-spacing="0">or abort at a checkpoint</text>
+<path d="M288 85h36m-9-7 9 7-9 7" stroke="#006f62" fill="none" stroke-width="2.5"/>
+</g>
+<g transform="translate(666,51)">
+<rect width="281" height="171" rx="13" fill="#f3f6f3"/>
+<g transform="translate(21,16) scale(.87)" fill="none" stroke="#006f62" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m22 2 16 6v13q-1 13-16 20Q7 34 6 21V8zM14 21l6 6 11-12"/></g>
+<text x="22" y="85" fill="#182825" font-size="24" font-weight="730" text-anchor="start" letter-spacing="-0.68">Local controller</text>
+<text x="22" y="118" fill="#445954" font-size="19" font-weight="480" text-anchor="start" letter-spacing="0">Check the request</text>
+<text x="22" y="145" fill="#445954" font-size="19" font-weight="480" text-anchor="start" letter-spacing="0">Run the analytic skill</text>
+<path d="M288 85h36m-9-7 9 7-9 7" stroke="#006f62" fill="none" stroke-width="2.5"/>
+</g>
+<g transform="translate(999,51)">
+<rect width="281" height="171" rx="13" fill="#f3f6f3"/>
+<g transform="translate(21,16) scale(.87)" fill="none" stroke="#006f62" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 40h20M7 39l2-6h9l2 6m-9-15-4-9m11 10-5-12m1-8 15 6m-17 1 16 6m8-1 3 7m-6 1 8-3"/><circle cx="14" cy="28.5" r="5"/><circle cx="9" cy="9" r="5"/><circle cx="32" cy="15" r="4"/></g>
+<text x="22" y="85" fill="#182825" font-size="24" font-weight="730" text-anchor="start" letter-spacing="-0.68">OpenArm</text>
+<text x="22" y="118" fill="#445954" font-size="19" font-weight="480" text-anchor="start" letter-spacing="0">Approach, touch,</text>
+<text x="22" y="145" fill="#445954" font-size="19" font-weight="480" text-anchor="start" letter-spacing="0">release and return</text>
+</g>
+<path d="M1139 222V250q0 12-12 12H152q-12 0-12-12v-21m-7 9 7-9 7 9" fill="none" stroke="#006f62" stroke-width="2.3"/>
+<rect x="442.5" y="242" width="394" height="37" fill="white"/>
+<text x="639.5" y="268" fill="#006f62" font-size="18" font-weight="640" text-anchor="middle" letter-spacing="0">New observation at the next checkpoint</text>
+</g>
+<g transform="translate(40,352)">
+<text x="0" y="26" fill="#d34a20" font-size="22" font-weight="700" text-anchor="start" letter-spacing="0">02</text>
+<text x="54" y="26" fill="#182825" font-size="30" font-weight="740" text-anchor="start" letter-spacing="-0.8">Contact dynamics</text>
+<text x="1280" y="24" fill="#d34a20" font-size="17" font-weight="700" text-anchor="end" letter-spacing="2.2">MUJOCO</text>
+<g transform="translate(0,51)">
+<rect width="281" height="171" rx="13" fill="#f3f6f3"/>
+<g transform="translate(21,16) scale(.87)" fill="none" stroke="#d34a20" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 30V17q0-9 9-9h14m-6-6 7 6-7 6M12 36h11q13 0 13-14"/><circle cx="6" cy="36" r="4"/><circle cx="36" cy="18" r="3"/></g>
+<text x="22" y="85" fill="#182825" font-size="24" font-weight="730" text-anchor="start" letter-spacing="-0.68">Motion reference</text>
+<text x="22" y="118" fill="#445954" font-size="19" font-weight="480" text-anchor="start" letter-spacing="0">Inverse kinematics</text>
+<text x="22" y="145" fill="#445954" font-size="19" font-weight="480" text-anchor="start" letter-spacing="0">Seven joint targets</text>
+<path d="M288 85h36m-9-7 9 7-9 7" stroke="#d34a20" fill="none" stroke-width="2.5"/>
+</g>
+<g transform="translate(333,51)">
+<rect width="281" height="171" rx="13" fill="#f3f6f3"/>
+<g transform="translate(21,16) scale(.87)" fill="none" stroke="#d34a20" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 40h20M7 39l2-6h9l2 6m-9-15-4-9m11 10-5-12m1-8 15 6m-17 1 16 6m8-1 3 7m-6 1 8-3"/><circle cx="14" cy="28.5" r="5"/><circle cx="9" cy="9" r="5"/><circle cx="32" cy="15" r="4"/></g>
+<text x="22" y="85" fill="#182825" font-size="24" font-weight="730" text-anchor="start" letter-spacing="-0.68">Arm dynamics</text>
+<text x="22" y="118" fill="#445954" font-size="19" font-weight="480" text-anchor="start" letter-spacing="0">Joint drives and limits</text>
+<text x="22" y="145" fill="#445954" font-size="19" font-weight="480" text-anchor="start" letter-spacing="0">Spring-loaded probe</text>
+<path d="M288 85h36m-9-7 9 7-9 7" stroke="#d34a20" fill="none" stroke-width="2.5"/>
+</g>
+<g transform="translate(666,51)">
+<rect width="281" height="171" rx="13" fill="#182825"/>
+<g transform="translate(21,16) scale(.87)" fill="none" stroke="#ff976d" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2 10v24m5-12h4l3-10 5 20 5-20 5 20 3-10h5m0-12v24m4-27v30"/></g>
+<text x="22" y="85" fill="white" font-size="24" font-weight="730" text-anchor="start" letter-spacing="-0.68">Contact solver</text>
+<text x="22" y="118" fill="#e0ebe7" font-size="19" font-weight="480" text-anchor="start" letter-spacing="0">Clothed back surface</text>
+<text x="22" y="145" fill="#e0ebe7" font-size="19" font-weight="480" text-anchor="start" letter-spacing="0">Force and spring travel</text>
+<path d="M288 85h36m-9-7 9 7-9 7" stroke="#d34a20" fill="none" stroke-width="2.5"/>
+</g>
+<g transform="translate(999,51)">
+<rect width="281" height="171" rx="13" fill="#f3f6f3"/>
+<g transform="translate(21,16) scale(.87)" fill="none" stroke="#d34a20" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M1 22h6l4-11 5 23 5-31 5 37 5-25 4 12 3-5h5"/></g>
+<text x="22" y="85" fill="#182825" font-size="24" font-weight="730" text-anchor="start" letter-spacing="-0.68">Playback</text>
+<text x="22" y="118" fill="#445954" font-size="19" font-weight="480" text-anchor="start" letter-spacing="0">Cycles render and plots</text>
+<text x="22" y="145" fill="#445954" font-size="19" font-weight="480" text-anchor="start" letter-spacing="0">Synthesized sound</text>
+</g>
+<path d="M806 222V250q0 12-12 12H152q-12 0-12-12v-21m-7 9 7-9 7 9" fill="none" stroke="#d34a20" stroke-width="2.3"/>
+<rect x="276.0" y="242" width="394" height="37" fill="white"/>
+<text x="473.0" y="268" fill="#d34a20" font-size="18" font-weight="640" text-anchor="middle" letter-spacing="0">Spring travel adjusts the approach depth</text>
+</g>
+<path d="M40 665h1280" stroke="#cdd8d4" stroke-width="2"/>
+<text x="40" y="711" fill="#182825" font-size="24" font-weight="710" text-anchor="start" letter-spacing="0">Recorded replay</text>
+<text x="40" y="742" fill="#52706a" font-size="15" font-weight="700" text-anchor="start" letter-spacing="1.8">BROWSER</text>
+<text x="373" y="711" fill="#182825" font-size="23" font-weight="670" text-anchor="start" letter-spacing="0">Saved views  →  GPT-6.3  →  Inspect, advance or stop</text>
+<text x="373" y="743" fill="#445954" font-size="19" font-weight="490" text-anchor="start" letter-spacing="0">The player follows recorded Isaac Sim footage. It has no motor interface.</text>
+</svg>

@@ -2,7 +2,7 @@
 
 ## Direct a recorded episode
 
-The [public demo](https://williamqiuzy.github.io/robotic-auscultation/) plays decisions recorded with `gpt-6.3-astra`. To make fresh decisions, sign in to a compatible Codex CLI with access to that model. From the repository root, use Python 3.10 or newer. The player needs only the standard library.
+The [agent replay](https://williamqiuzy.github.io/robotic-auscultation/#agent) plays decisions recorded with `gpt-6.3-astra`. To make fresh decisions, sign in to a compatible Codex CLI with access to that model. From the repository root, use Python 3.10 or newer. The player needs only the standard library.
 
 ```sh
 codex login status

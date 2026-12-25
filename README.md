@@ -1,6 +1,22 @@
 # Robotic Auscultation
 
-[**Open the interactive demo**](https://williamqiuzy.github.io/robotic-auscultation/) · [Watch a single-call run · 31 s](https://williamqiuzy.github.io/robotic-auscultation/assets/agent/local-run.mp4) · [Run GPT-6.3 locally](docs/ASTRA.md) · [Simulation results](https://williamqiuzy.github.io/robotic-auscultation/history.html#rebuilt-comparison)
+[**Open the simulation**](https://williamqiuzy.github.io/robotic-auscultation/) · [Watch with sound](https://williamqiuzy.github.io/robotic-auscultation/assets/contact/cycle.mp4) · [Reproduce in MuJoCo](docs/CONTACT.md) · [Direct the agent](https://williamqiuzy.github.io/robotic-auscultation/#agent)
+
+A seven-joint OpenArm brings a spring-loaded stethoscope to the back of a seated human model. The probe follows a prescribed breathing motion, holds contact and withdraws. Turn on **Sound** in the player to hear synthetic motor, contact and airflow sounds.
+
+[![Simulated contact with a clothed, moving back, shown from three camera angles](docs/assets/contact/loop.webp)](https://williamqiuzy.github.io/robotic-auscultation/)
+
+**Force tracking in this simulation** · Over a 3.1 s hold with 2.5 mm surface motion and a 4 N target, the mean absolute force error was **0.08 N with feedback** and **0.70 N open loop**. The [paired runs](docs/CONTACT.md) use the same motion and body surface. This is a single synthetic contact study with no patient recording or clinical validation.
+
+### System architecture
+
+[![Two control loops and a separate recorded replay interface](auscultation/docs/figures/model_architecture.png)](docs/assets/architecture.svg)
+
+GPT-6.3 selects high-level skills in the [native Isaac Sim configuration](docs/astra_native_supervisor_v1.md). The MuJoCo study runs a separate local controller. The browser lets you inspect both the new contact study and saved agent decisions.
+
+### Agentic replay
+
+[Watch a single-call run · 31 s](https://williamqiuzy.github.io/robotic-auscultation/assets/agent/local-run.mp4) · [Run GPT-6.3 locally](docs/ASTRA.md) · [Archived results](https://williamqiuzy.github.io/robotic-auscultation/history.html#rebuilt-comparison)
 
 **GPT-6.3 Astra directs an OpenArm replay.** The agent can plan the sequence in one call or decide at each checkpoint. Try *Inspect* to see the close-up, then *Cancel* to stop before contact.
 
@@ -14,7 +30,7 @@ From a checkout with Python 3.10+ and a signed-in Codex CLI with GPT-6.3 Astra a
 python3 -m demo.agent
 ```
 
-Open the local URL, select **Run GPT-6.3** and try *“Show the tool up close, then stop before contact.”* **Plan once** sends the recorded views in a single request. **Checkpoints** sends only the current view at each step, using up to four requests. The [public player](https://williamqiuzy.github.io/robotic-auscultation/) replays saved decisions without an account.
+Open the local URL, select **Run GPT-6.3** and try *“Show the tool up close, then stop before contact.”* **Plan once** sends the recorded views in a single request. **Checkpoints** sends only the current view at each step, using up to four requests. The [public player](https://williamqiuzy.github.io/robotic-auscultation/#agent) replays saved decisions without an account.
 
 For the same English inspection request, the median time waiting for GPT-6.3 fell from **16.66 s** across three calls to **6.63 s** in one call. Both modes chose the same actions in all five runs per mode. These [replay timings](docs/ASTRA.md#replay-timing) exclude video time and do not measure native control speed.
 
@@ -77,19 +93,7 @@ In that historical release, Astra was proposed as a supervisor above local skill
 ![Python 3.11](https://img.shields.io/badge/python-3.11-blue)
 ![Status: work in progress](https://img.shields.io/badge/status-work%20in%20progress-orange)
 
-A robot that performs posterior lung auscultation. It finds the ten standard listening points on a
-seated patient's back, places a spring-loaded digital stethoscope on each one with controlled force,
-and judges whether the recording is good enough to use.
-
-Research project at the Rajpurkar Lab, Harvard University (May 2026 to present).
-**This is active, unfinished work.** The perception, audio, hardware and simulation pieces below are
-working; a learned closed-loop policy is still being developed, and this repository is updated as the
-project moves forward.
-
-<p align="center">
-  <img src="auscultation/docs/figures/model_architecture.png" width="860"
-       alt="Architecture: perception produces target points, an arm-control policy executes contact, and an audio loop refines the target">
-</p>
+This research project at the Rajpurkar Lab, Harvard University, studies posterior lung auscultation. Its longer-term goal is to locate ten listening points, control contact and assess recording quality. Perception, audio and control experiments are evaluated separately.
 
 ## Approach
 

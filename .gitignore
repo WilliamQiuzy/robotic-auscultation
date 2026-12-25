@@ -85,3 +85,6 @@ lung_qa_*.json
 !/docs/assets/expert-l5.mp4
 !/docs/assets/act-train-r3.mp4
 !/docs/assets/act-val-l3.mp4
+
+# Synchronized, rendered contact study. External character assets remain local.
+!/docs/assets/contact/cycle.mp4

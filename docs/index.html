@@ -4,13 +4,15 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#f8f8f4">
-  <title>Robotic Auscultation · GPT-6.3 Astra</title>
-  <meta name="description" content="See GPT-6.3 Astra inspect, advance or stop an OpenArm simulation recording. Run new decisions locally with Codex.">
-  <meta property="og:image" content="https://williamqiuzy.github.io/robotic-auscultation/assets/agent/parked.png">
+  <title>Robotic Auscultation · OpenArm contact simulation</title>
+  <meta name="description" content="Watch the spring-loaded stethoscope follow a seated human model. Hear synthesized audio, compare force traces, and direct a recorded Isaac Sim episode with GPT-6.3 Astra.">
+  <meta property="og:image" content="https://williamqiuzy.github.io/robotic-auscultation/assets/contact/cover.jpg">
   <link rel="canonical" href="https://williamqiuzy.github.io/robotic-auscultation/">
   <link rel="icon" href="assets/mark.svg">
   <link rel="stylesheet" href="player.css">
+  <link rel="stylesheet" href="contact.css">
   <!-- local-session -->
+  <script defer src="contact.js"></script>
   <script defer src="player.js"></script>
 </head>
 <body>
@@ -20,15 +22,78 @@
     <span>Robotic Auscultation</span>
   </a>
   <nav>
+    <a href="#agent">Agent replay</a>
+    <a href="#architecture">Architecture</a>
     <a href="history.html" class="history">Research</a>
     <a href="https://github.com/WilliamQiuzy/robotic-auscultation" class="source">GitHub ↗</a>
   </nav>
 </header>
 <main id="main">
-  <section class="intro">
+  <section id="contact" aria-labelledby="title">
+    <div class="intro">
+      <div>
+        <p class="micro kicker">OpenArm &nbsp; / &nbsp; MuJoCo</p>
+        <h1 id="title">Contact simulation</h1>
+      </div>
+      <button type="button" id="sound" aria-pressed="false" aria-label="Synthesized sound">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9h4l5-5v16l-5-5H2z"/>
+          <path class="muted" d="m16 9 6 6m0-6-6 6"/>
+          <path class="audible" d="M15 8q4 4 0 8m3-11q7 7 0 14"/>
+        </svg><span>Sound off</span>
+      </button>
+    </div>
+    <div class="instrument">
+      <div class="stage">
+        <video playsinline muted loop id="cycle" poster="assets/contact/cover.jpg" preload="metadata"
+               aria-label="Rendered OpenArm approaching, pressing against and retracting from the clothed back of a seated human model"></video>
+        <p id="media-error" hidden>Preview unavailable. <a href="assets/contact/cycle.mp4">Open video ↗</a></p>
+      </div>
+      <div class="monitor">
+        <p class="micro phase"><i></i><span id="phase">Approach</span></p>
+        <div class="numbers">
+          <div>Normal force<strong><span id="newtons">–</span> <small>N</small></strong></div>
+          <div>Spring travel<strong><span id="travel">–</span> <small>mm</small></strong></div>
+        </div>
+        <div class="plot">
+          <div class="plot-title">Force over time <span>4 N target</span></div>
+          <svg id="chart" viewBox="0 0 320 104" preserveAspectRatio="none" role="img" aria-label="Normal force over ten seconds. Solid orange shows feedback. The optional dashed curve shows open loop.">
+            <path class="grid" d="M0 25H320M0 62H320M0 99H320"/>
+            <path id="baseline" class="secondary"/>
+            <path id="feedback"/>
+            <path id="cursor" d="M0 0V102"/>
+            <circle id="dot" r="4"/>
+          </svg>
+          <button id="compare" aria-pressed="true"><span class="check">✓</span>Overlay open loop</button>
+        </div>
+        <div class="summary">
+          <p>Mean absolute error <span>3.1 s hold</span></p>
+          <p><i></i>Feedback <b id="mae">–</b></p>
+          <p id="open-stat"><i></i>Open loop <b id="open-mae">–</b></p>
+        </div>
+      </div>
+      <div class="controls">
+        <button id="motion" aria-label="Play simulation"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3v18l15-9z"/></svg></button>
+        <span class="micro" id="stamp">0.00 s</span>
+        <div class="scrub">
+          <svg viewBox="0 0 1000 44" preserveAspectRatio="none" aria-hidden="true"><path id="waveform"/></svg>
+          <input id="seek" type="range" min="0" max="10" value="0" step=".01" aria-label="Seek simulation in seconds">
+        </div>
+        <button id="slow" aria-label="Simulation playback speed">1×</button>
+        <button id="expand" aria-label="Full screen video">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10V3h7m4 0h7v7M3 14v7h7m4 0h7v-7"/></svg>
+        </button>
+      </div>
+    </div>
+    <div class="legend">
+      <p>A simulated OpenArm follows the breathing motion of a seated human model. Motion and contact drive the synthesized sound.</p>
+      <div class="links"><a href="assets/contact/cycle.mp4">Watch MP4 ↗</a>
+        <a href="https://github.com/WilliamQiuzy/robotic-auscultation/blob/main/docs/CONTACT.md">Reproduce ↗</a></div>
+    </div>
+  </section>
+  <section class="intro" id="agent">
     <div>
       <p class="micro kicker">OPENARM &nbsp; / &nbsp; ISAAC SIM</p>
-      <h1>Agentic replay</h1>
+      <h2 class="headline">Agentic replay</h2>
     </div>
     <div class="modes" role="group" aria-label="Scenario">
       <button data-mission="cycle" aria-pressed="true">Full cycle</button>
@@ -79,6 +144,15 @@
       <a id="trace" href="data/agent-cycle.json">View trace ↗</a>
     </div>
   </div>
+  <section id="architecture">
+    <div class="intro">
+      <div><p class="micro kicker">Control &amp; feedback</p><h2 class="headline">System architecture</h2></div>
+      <a href="assets/architecture.svg">Open diagram ↗</a>
+    </div>
+    <a class="diagram" href="assets/architecture.svg" aria-label="View full-size architecture diagram">
+      <img src="assets/architecture.svg" alt="GPT-6.3 selects skills at checkpoints. Local controllers execute motion. A separate MuJoCo study compares force feedback and open-loop tracking." loading="lazy">
+    </a>
+  </section>
   <section id="rebuilt-comparison">
     <p class="micro">Historical release</p>
     <a class="history" href="history.html#rebuilt-comparison"><span>Explore the original matched simulations</span><span>↗</span></a>

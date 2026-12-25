@@ -1,0 +1,81 @@
+#agent,#architecture{scroll-margin-top:28px;border-top:1px solid var(--rule);padding-top:clamp(28px,4vw,58px);margin-top:clamp(35px,5vw,75px)}
+.headline{font-size:clamp(36px,4.25vw,64px);font-weight:660;letter-spacing:-.06em}
+#architecture .intro{margin-top:0}
+.diagram{display:block;overflow:auto;border:1px solid var(--rule);border-radius:18px;background:white}
+.diagram:hover{opacity:1}
+.diagram img{display:block;width:100%;min-width:760px}
+#sound{display:flex;align-items:center;gap:11px;border-radius:30px;background:var(--ink);color:white;font-size:15px;padding:14px 23px}
+#sound svg,#expand svg{width:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#sound[aria-pressed=true]{background:#b43916}
+#sound[aria-pressed=false] .audible,#sound[aria-pressed=true] .muted{display:none}
+.instrument{display:grid;grid-template-columns:minmax(0,2.48fr) minmax(310px,1fr);border-radius:20px;overflow:hidden;background:#17201e;color:#fcfcf8}
+.stage{display:grid;place-items:center;position:relative;background:#101614}
+#cycle{display:block;aspect-ratio:16/9;object-fit:contain;width:100%;height:100%;cursor:pointer}
+#media-error{position:absolute;background:#17201e;padding:15px;border-radius:8px}
+.monitor{padding:clamp(22px,2.4vw,39px);display:flex;flex-direction:column;justify-content:space-between;gap:20px;font-size:clamp(12px,1vw,15px);color:#c4ceca;font-weight:550}
+.phase,.summary p,.plot-title,.controls,#compare{display:flex;align-items:center}
+.phase{color:white;gap:10px}
+.phase i{background:#9dddc9;width:8px;height:8px;border-radius:100%}
+.numbers{display:grid;grid-template-columns:1fr 1fr;gap:15px}
+.numbers strong{color:white;font-weight:560;font-size:clamp(30px,3vw,48px);line-height:1.25;letter-spacing:-.045em;display:block;font-variant-numeric:tabular-nums}
+.numbers small{font-size:.45em;color:#abbab4;letter-spacing:-.04em}
+.plot{border-top:1px solid #42504c;padding-top:16px}
+.plot-title,.summary p:first-child{justify-content:space-between;color:#fff;font-weight:640}
+.plot-title span,.summary p span{color:#adbbb6;font-size:.9em;font-weight:530}
+#chart{display:block;width:100%;height:clamp(65px,7.4vw,103px);overflow:visible;margin:10px auto}
+#chart path{fill:none;stroke-width:2;vector-effect:non-scaling-stroke}
+#chart .grid{stroke:#3f4945;stroke-width:1}
+#chart .secondary{stroke:#a2c5bd;stroke-dasharray:4 4;stroke-width:1.6}
+#chart.hide .secondary{display:none}
+#feedback{stroke:var(--accent)}
+#chart #cursor{stroke:#e5ece880;stroke-width:1}
+#dot{fill:var(--accent);stroke:white;stroke-width:1.2}
+#compare{font-size:.94em;gap:8px;min-height:28px}
+.check{border:1px solid #a2c5bd;color:transparent;border-radius:4px;width:15px;height:15px;line-height:13px}
+#compare[aria-pressed=true] .check{color:#19211f;background:#a2c5bd}
+.summary{padding-top:14px;border-top:1px solid #42504c}
+.summary p+p{margin-top:8px;gap:9px}
+.summary i{display:block;width:16px;border-top:2px solid var(--accent)}
+.summary #open-stat i{border-top:2px dashed #a2c5bd}
+.summary b{margin-left:auto;color:white;font-weight:640}
+.controls{grid-column:1/-1;gap:20px;padding:10px 24px;border-top:1px solid #394640}
+.controls button{height:44px;display:grid;place-items:center;min-width:32px}
+#motion svg{width:23px;fill:white}
+#slow{font-size:14px;min-width:46px}
+#stamp{width:60px;white-space:nowrap}
+.scrub{position:relative;flex:1;min-width:0;height:40px}
+.scrub svg,.scrub input{position:absolute;inset:0;width:100%;height:100%}
+#waveform{stroke:#a0b6ad;stroke-width:1.5}
+#seek{margin:0;appearance:none;background:transparent;cursor:pointer}
+#seek::-webkit-slider-thumb{appearance:none;width:3px;height:39px;background:var(--accent);border-radius:1px}
+#seek::-moz-range-thumb{width:3px;height:39px;background:var(--accent);border:0}
+@media(max-width:1140px){
+ .monitor{gap:13px;padding:19px 22px}.plot,.summary{padding-top:12px}
+ #chart{height:66px;margin:6px 0}
+}
+@media(max-width:985px){
+ .instrument{grid-template-columns:100%}.controls{grid-row:2}
+ .monitor{display:grid;grid-template-columns:1fr 1fr;column-gap:32px;padding:25px}
+ .phase,.numbers,.summary{grid-column:1}.plot{grid-column:2;grid-row:1/4;padding:0;border:0;align-self:center}
+ #chart{height:101px;margin:13px 0}
+ nav{gap:15px}
+}
+@media(max-width:740px){
+ header nav .history,header nav a[href="#architecture"]{display:none}
+ .monitor{padding:18px;gap:12px 22px}
+}
+@media(max-width:680px){
+ #contact .intro{display:flex;align-items:end;gap:6px}
+ #title{font-size:clamp(21px,6vw,38px)}
+ #sound{gap:6px;padding:10px 13px;font-size:12px;white-space:nowrap}
+ #sound svg{width:17px}
+ #architecture .intro>a{display:inline-block;margin-top:12px;font-size:14px}
+ .instrument{border-radius:14px}.controls{padding:3px 9px;gap:7px}
+ .controls button{min-width:28px}#slow{min-width:36px}#stamp{width:51px}
+ .scrub{height:28px}#seek::-webkit-slider-thumb{height:28px}#seek::-moz-range-thumb{height:28px}
+ .summary{grid-column:1/-1}.plot{grid-column:1/-1;grid-row:auto;border-top:1px solid #42504c;padding-top:12px}
+ #chart{height:64px;margin:3px 0}.numbers{grid-column:1/-1}.monitor{grid-template-columns:1fr;font-size:13px}
+ .numbers>div{display:flex;flex-direction:column}.numbers strong{font-size:30px}
+ .summary p+p{margin-top:5px}.phase{font-size:10px}
+}
+@media(max-width:460px){header .source{display:none}#title{letter-spacing:-.05em}#sound{padding:9px 11px}}

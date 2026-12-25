@@ -1,0 +1,186 @@
+"""Run the headless physics loop with a separate, orbitable MuJoCo display model."""
+
+import argparse
+import time
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
+import mujoco as mj
+import numpy as np
+
+from .simulate import CENTER, TARGET, URDF, model_xml, run, trajectory
+
+
+def display_model(folder, arm, surface):
+    xml = ET.fromstring(model_xml(surface))
+    assets, world = xml.find("asset"), xml.find("worldbody")
+    ET.SubElement(xml, "visual").append(ET.Element("global", offwidth="1280", offheight="720"))
+    ET.SubElement(xml.find("visual"), "headlight", diffuse=".65 .65 .65", ambient=".39 .39 .39")
+    ET.SubElement(xml.find("visual"), "rgba", haze=".81 .87 .9 1")
+    ET.SubElement(
+        assets,
+        "texture",
+        type="skybox",
+        builtin="gradient",
+        width="64",
+        height="128",
+        rgb1=".7 .8 .86",
+        rgb2=".95 .96 .97",
+    )
+    ET.SubElement(assets, "texture", type="2d", name="color", file=str(folder / "fabric.png"))
+    ET.SubElement(assets, "material", name="shirt", texture="color", specular=".06")
+    ET.SubElement(assets, "mesh", name="body", file=str(folder / "seated.obj"), inertia="shell")
+
+    def geom(parent, kind, pos, rgba=None, **attrs):
+        if rgba:
+            attrs["rgba"] = rgba
+        return ET.SubElement(
+            parent,
+            "geom",
+            type=kind,
+            pos=pos,
+            mass="0",
+            contype="0",
+            conaffinity="0",
+            group="2",
+            **attrs,
+        )
+
+    black = ".085 .12 .15 1"
+    silver = ".76 .79 .81 1"
+    torso = world.find("body[@name='surface']")
+    torso.find("geom").set("rgba", "0 0 0 0")
+    geom(torso, "mesh", " ".join(map(str, -CENTER)), mesh="body", material="shirt")
+    robot = ET.parse(URDF)
+    for i in range(8):
+        name = f"openarm_left_link{i}"
+        spec = robot.find(f"link[@name='{name}']/visual")
+        mesh = spec.find("geometry/mesh")
+        path = (arm / mesh.get("filename").split("/", 1)[1]).with_suffix(".stl")
+        ET.SubElement(
+            assets, "mesh", name=name, file=str(path), scale=mesh.get("scale"), inertia="shell"
+        )
+        link = world.find(f".//body[@name='{name}']")
+        geom(link, "mesh", spec.find("origin").get("xyz"), silver if i % 2 else black, mesh=name)
+
+    geom(link, "cylinder", "0 0 .105", black, size=".034 .011")
+    geom(link, "cylinder", "0 0 .132", ".85 .38 .12 1", size=".012 .018")
+    for x in (-0.023, 0.023):
+        geom(link, "cylinder", f"{x} 0 .134", silver, size=".003 .019")
+    pad = world.find(".//body[@name='pad']")
+    pad.find("geom").set("rgba", black)
+    geom(pad, "cylinder", "0 0 -.028", black, size=".034 .008")
+    geom(pad, "cylinder", "0 0 -.012", silver, size=".029 .01")
+    geom(world, "box", "0 -.017 .423", silver, size=".061 .0475 .3455")
+    geom(world, "box", "-.16 -.035 0", silver, size=".355 .405 .08")
+    geom(world, "box", ".82 .16 .05", black, size=".23 .25 .037")
+    geom(world, "cylinder", ".82 .16 -.188", silver, size=".041 .221")
+    geom(world, "plane", "0 0 -.409", ".44 .54 .59 1", size="3 3 .01")
+    ET.SubElement(
+        world, "light", pos="0 1.2 2.2", dir=".4 -1 -2", diffuse=".30 .28 .26", castshadow="false"
+    )
+    return mj.MjModel.from_xml_string(ET.tostring(xml, encoding="unicode"))
+
+
+def camera(cam, close):
+    cam.lookat[:] = [0.48, 0.235, 0.586] if close else [0.43, 0.18, 0.59]
+    cam.azimuth = -68 if close else -65
+    cam.elevation = -11
+    cam.distance = 0.35 if close else 1.51
+
+
+def show(model, data, row):
+    data.time = row[0]
+    data.qpos[:7], data.qpos[7] = row[7:], row[2]
+    data.mocap_pos[0] = TARGET + [row[3], 0, 0]
+    mj.mj_forward(model, data)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("folder", type=Path)
+    parser.add_argument("assets", type=Path)
+    parser.add_argument("--snapshot", type=Path, help="Render the hold without opening a window")
+    parser.add_argument("--close", action="store_true")
+    parser.add_argument("--open-loop", action="store_true")
+    parser.add_argument("--cycles", type=int, help="Exit after this many ten-second cycles")
+    args = parser.parse_args()
+    surface = np.load(args.folder / "surface.npy")
+    model = display_model(args.folder.resolve(), args.assets.resolve(), surface)
+    data = mj.MjData(model)
+    ik = trajectory(mj.MjModel.from_xml_string(model_xml(surface)))
+    feedback = not args.open_loop
+    if args.snapshot:
+        from PIL import Image
+
+        cam = mj.MjvCamera()
+        camera(cam, args.close)
+        show(model, data, run(feedback=feedback, surface=surface, ik=ik)[5000])
+        with mj.Renderer(model, 540, 960) as renderer:
+            renderer.update_scene(data, camera=cam)
+            Image.fromarray(renderer.render()).save(args.snapshot)
+        return
+
+    import mujoco.viewer
+
+    # Mouse interactions affect only this display copy. The solver never accepts forces from the GUI.
+    close = args.close
+    reset_camera = True
+
+    def key(code):
+        nonlocal feedback, close, reset_camera
+        if code == ord("C"):
+            close, reset_camera = not close, True
+        if code == ord("F"):
+            feedback = not feedback
+            print("Next cycle:", "feedback" if feedback else "open loop", flush=True)
+
+    with mujoco.viewer.launch_passive(model, data, key_callback=key) as window:
+        cycles = 0
+
+        def refresh(row):
+            nonlocal reset_camera, frames
+            if not window.is_running():
+                raise StopIteration
+            # Skip late presentation frames, never solver ticks. The display GPU can
+            # be busy rendering offline shots at the same time.
+            due = start + row[0] - time.monotonic()
+            if due < -0.016 and not reset_camera and row[0] < 9.98:
+                return
+            time.sleep(max(0, due))
+            frames += 1
+            with window.lock():
+                if reset_camera:
+                    camera(window.cam, close)
+                    reset_camera = False
+                show(model, data, row)
+            mode = "Feedback" if active else "Open loop"
+            next_mode = "Feedback" if feedback else "Open loop"
+            window.set_texts(
+                (
+                    mj.mjtFont.mjFONT_NORMAL,
+                    mj.mjtGridPos.mjGRID_TOPLEFT,
+                    f"{mode}    {row[0]:.2f} s   |   {row[1]:.2f} N   |   {max(row[2], 0) * 1000:.2f} mm",
+                    f"C  Camera      F  Next cycle: {next_mode}",
+                )
+            )
+            window.sync(state_only=True)
+
+        while window.is_running():
+            if args.cycles is not None and cycles >= args.cycles:
+                break
+            cycles += 1
+            frames = 0
+            active = feedback
+            start = time.monotonic()
+            print("Running", "feedback" if feedback else "open loop", flush=True)
+            try:
+                run(feedback=active, surface=surface, on_frame=refresh, ik=ik)
+                elapsed = time.monotonic() - start
+                print(f"Cycle {cycles}: {elapsed:.2f} s, {frames / elapsed:.1f} display updates/s")
+            except StopIteration:
+                break
+
+
+if __name__ == "__main__":
+    main()
