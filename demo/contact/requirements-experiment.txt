@@ -1,0 +1,4 @@
+# Headless contact benchmark on CPython 3.11. Blender is optional.
+mujoco==3.10.0
+numpy==2.4.6
+scipy==1.17.1
