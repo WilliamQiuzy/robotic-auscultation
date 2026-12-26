@@ -24,7 +24,7 @@ TRAVEL = GOAL_N / SPRING
 FPS = 24
 
 
-def model_xml(surface=None):
+def model_xml(surface=None, *, camera_head=False):
     robot = ET.parse(URDF)
     xml = ET.fromstring("""
     <mujoco model="OpenArm contact study">
@@ -113,6 +113,18 @@ def model_xml(surface=None):
               solref=".012 1" solimp=".45 .80 .003"/>
       </body>""")
     )
+    if camera_head:
+        # Ray-visible housing, with no additional mass or collision contacts.
+        ET.SubElement(
+            parent[-1],
+            "geom",
+            type="cylinder",
+            pos="0 0 -.024",
+            size=".032 .021",
+            mass="0",
+            contype="0",
+            conaffinity="0",
+        )
     return ET.tostring(xml, encoding="unicode")
 
 
@@ -155,9 +167,20 @@ def command(t):
     return PchipInterpolator(knots, depths)(t)
 
 
-def run(amplitude=0.0025, feedback=True, surface=None, *, on_frame=None, ik=None):
+def run(
+    amplitude=0.0025,
+    feedback=True,
+    surface=None,
+    *,
+    on_frame=None,
+    ik=None,
+    motion=None,
+    controller=None,
+    camera=None,
+    axial=None,
+):
     """Rows contain time, normal force, travel, surface displacement, tool XYZ and q1:7 (SI)."""
-    model = mj.MjModel.from_xml_string(model_xml(surface))
+    model = mj.MjModel.from_xml_string(model_xml(surface, camera_head=camera is not None))
     if not np.isclose(model.opt.timestep * HZ, 1):
         raise ValueError("Model and sampling clocks differ")
     if ik is None:
@@ -166,6 +189,12 @@ def run(amplitude=0.0025, feedback=True, surface=None, *, on_frame=None, ik=None
     t = np.arange(DURATION * HZ) / HZ
     depth = command(t)
     wall = amplitude * np.sin(2 * np.pi * (t - 2.65) / 3.6)
+    if motion is not None:
+        if motion.shape != wall.shape or not np.isfinite(motion).all():
+            raise ValueError("Invalid surface motion")
+        wall = motion
+    if axial is not None and axial.shape != wall.shape:
+        raise ValueError("Axial output must have one slot per step")
     data.qpos[:7] = ik(depth[0])
     contact = np.zeros(6)
     rows = np.empty((len(t), 14))
@@ -176,16 +205,31 @@ def run(amplitude=0.0025, feedback=True, surface=None, *, on_frame=None, ik=None
             correction = np.clip(correction + 18 * (TRAVEL - data.qpos[7]) / HZ, -0.005, 0.005)
         if now >= 6.65:
             correction *= 1.0 - 6.0 / HZ
-        data.ctrl[:] = ik(depth[i] + correction)
+        requested = depth[i] + correction
+        if controller is not None:
+            measurement = camera.poll(i) if camera is not None else None
+            requested = controller.step(i, depth[i], data.qpos[7], measurement)
+        data.ctrl[:] = ik(requested)
         data.mocap_pos[0] = TARGET + [wall[i], 0, 0]
         mj.mj_step1(model, data)
+        if camera is not None and i % camera.period == 0:
+            camera.capture(model, data, i)
         q = data.qpos.copy()
         tip = data.body("pad").xpos.copy()
         mj.mj_step2(model, data)
         force = 0.0
+        projected = 0.0
         for j in range(data.ncon):
             mj.mj_contactForce(model, data, j, contact)
             force += contact[0]
+            if axial is not None:
+                # The normal points from geom 1 to geom 2. The pad slide axis
+                # points in compression. This scene has frictionless contacts.
+                hit = data.contact[j]
+                sign = 1 if hit.geom[0] == 0 else -1
+                projected += sign * contact[0] * (hit.frame[:3] @ data.xaxis[7])
+        if axial is not None:
+            axial[i] = projected
         rows[i] = [now, force, q[7], wall[i], *tip, *q[:7]]
         if on_frame and i % 16 == 0:
             on_frame(rows[i])

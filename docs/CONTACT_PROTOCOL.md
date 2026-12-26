@@ -41,3 +41,9 @@ The predeclared target requires **all** of the following.
 - Increase in the 95th percentile of per-trial peak force at most 0.15 N.
 
 Also report first contact timing relative to 2.65 s (first sample above 0.05 N), any missing contact during hold, peak travel and examples where the rim approach loses. These are simulation metrics. They establish neither a safe clinical force nor hardware performance. The analytic cases are fully reproducible without downloaded subjects, GPU, patient recordings or an API.
+
+## Development decisions locked before the 128 evaluation trials
+
+The development search compares integral rates of 18, 35, 50, 70, 90, 120, 150 and 180 per second. Keep 180, the minimum development mean error in that grid. With that rate, compare rim handoff at 2.05, 2.40, 2.65, 3.05 and 8.05 s. Keep 3.05 s for every camera method. All three camera methods initialize from the first nine usable frames. The frozen method stops updating at initialization. For the other two, visual increments end at handoff, while the integrated position correction persists and spring feedback can start before handoff.
+
+A development trace showed that summing normal magnitudes can count nearly transverse contacts. Preserve the scalar sum as the primary definition throughout. As an additional diagnostic, project each normal force onto the moving probe's compression axis with the appropriate sign. Report the same time window for this axial error, paired uncertainty on absolute first-touch timing error, and complete camera loss on the first two evaluation seeds per regime. These analyses cannot change the primary decision. The timing analysis was motivated by the development results.
