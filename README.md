@@ -1,6 +1,6 @@
 # Robotic Auscultation
 
-[**Explore the cameras**](https://williamqiuzy.github.io/robotic-auscultation/) · [Watch with sound](https://williamqiuzy.github.io/robotic-auscultation/assets/contact/cycle.mp4) · [Reproduce in MuJoCo](docs/CONTACT.md) · [Direct the agent](https://williamqiuzy.github.io/robotic-auscultation/#agent)
+[**Explore the cameras**](https://williamqiuzy.github.io/robotic-auscultation/) · [Paired experiments](https://williamqiuzy.github.io/robotic-auscultation/contact-study.html) · [Watch with sound](https://williamqiuzy.github.io/robotic-auscultation/assets/contact/cycle.mp4) · [Reproduce in MuJoCo](docs/CONTACT.md) · [Direct the agent](https://williamqiuzy.github.io/robotic-auscultation/#agent)
 
 Watch a seven-joint OpenArm bring a spring-loaded stethoscope to a seated human model. The wide view shows the fixed RGB-D camera above the arm. The two panels on the right show its color image and optical depth at the same instant.
 
@@ -9,6 +9,14 @@ Watch a seven-joint OpenArm bring a spring-loaded stethoscope to a seated human 
 Choose [**See occlusion**](https://williamqiuzy.github.io/robotic-auscultation/#occlusion) in the player. At 1.625 s the tool hides the target. Switch between **RGB** and **Depth** to see why the measured surface suddenly moves closer. [**See return**](https://williamqiuzy.github.io/robotic-auscultation/#clear) jumps to the first clear frame at 8.583 s. Turn on sound for synthesized motor and contact audio.
 
 **Force tracking in this simulation** · Over a 3.1 s hold with 2.5 mm surface motion and a 4 N target, the mean absolute force error was **0.08 N with feedback** and **0.70 N open loop**. The [paired runs](docs/CONTACT.md) use the same motion and body surface. This is a single synthetic contact study with no patient recording or clinical validation.
+
+### Seeing around the probe
+
+Can depth guide the arm when the stethoscope hides its target? In 128 simulated scenes, tracking the rim reduced first-touch timing error from **133.5 to 76.7 ms**. It reduced waveform force error by 3.8%, below the 20% study target.
+
+A follow-up used **128 fresh scenes** and included spring damping in the control reference. The combined controller lowered mean waveform error from **0.0712 to 0.0293 N** versus enhanced spring feedback. Damping alone reached 0.0360 N. The camera's added value weakened under blackout and calibration shift. These experiments use separate simulations from the film above.
+
+[Inspect all paired trials](https://williamqiuzy.github.io/robotic-auscultation/contact-study.html) · [Read the protocols, limitations and CPU reproduction steps](docs/CONTACT_RESEARCH.md)
 
 ### System architecture
 

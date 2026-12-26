@@ -136,7 +136,13 @@ def main():
     views = parser.add_mutually_exclusive_group()
     views.add_argument("--close", action="store_true")
     views.add_argument("--sensor", action="store_true", help="Start in the fixed RobotCam view")
-    parser.add_argument("--open-loop", action="store_true")
+    controls = parser.add_mutually_exclusive_group()
+    controls.add_argument("--open-loop", action="store_true")
+    controls.add_argument(
+        "--combined",
+        action="store_true",
+        help="Compare the depth and damping controller with enhanced spring feedback",
+    )
     parser.add_argument("--cycles", type=int, help="Exit after this many ten-second cycles")
     args = parser.parse_args()
     surface = np.load(args.folder / "surface.npy")
@@ -145,12 +151,35 @@ def main():
     data = mj.MjData(model)
     ik = trajectory(mj.MjModel.from_xml_string(model_xml(surface)))
     feedback = not args.open_loop
+
+    def name(enabled):
+        if args.combined:
+            return "Depth + damping" if enabled else "Spring only"
+        return "Feedback" if enabled else "Open loop"
+
+    def cycle(enabled, on_frame=None):
+        if not args.combined:
+            return run(feedback=enabled, surface=surface, ik=ik, on_frame=on_frame)
+        from .damping import DampedController
+        from .depth import DepthStream, Noise
+
+        camera_stream = DepthStream(1100, Noise(0.7, 0.05, 40)) if enabled else None
+        control = DampedController("rim", 18) if enabled else DampedController("spring", 0)
+        return run(
+            feedback=False,
+            surface=surface,
+            ik=ik,
+            controller=control,
+            camera=camera_stream,
+            on_frame=on_frame,
+        )
+
     if args.snapshot:
         from PIL import Image
 
         cam = mj.MjvCamera()
         camera(cam, args.close, sensor_id if args.sensor else None)
-        show(model, data, run(feedback=feedback, surface=surface, ik=ik)[5000])
+        show(model, data, cycle(feedback)[5000])
         with mj.Renderer(model, 540, 960) as renderer:
             renderer.update_scene(data, camera=cam)
             Image.fromarray(renderer.render()).save(args.snapshot)
@@ -170,7 +199,7 @@ def main():
             sensor, reset_camera = not sensor, True
         if code == ord("F"):
             feedback = not feedback
-            print("Next cycle:", "feedback" if feedback else "open loop", flush=True)
+            print("Next cycle:", name(feedback), flush=True)
 
     with mujoco.viewer.launch_passive(model, data, key_callback=key) as window:
         cycles = 0
@@ -191,8 +220,8 @@ def main():
                     camera(window.cam, close, sensor_id if sensor else None)
                     reset_camera = False
                 show(model, data, row)
-            mode = "Feedback" if active else "Open loop"
-            next_mode = "Feedback" if feedback else "Open loop"
+            mode = name(active)
+            next_mode = name(feedback)
             window.set_texts(
                 (
                     mj.mjtFont.mjFONT_NORMAL,
@@ -210,9 +239,9 @@ def main():
             frames = 0
             active = feedback
             start = time.monotonic()
-            print("Running", "feedback" if feedback else "open loop", flush=True)
+            print("Running", name(feedback), flush=True)
             try:
-                run(feedback=active, surface=surface, on_frame=refresh, ik=ik)
+                cycle(active, refresh)
                 elapsed = time.monotonic() - start
                 print(f"Cycle {cycles}: {elapsed:.2f} s, {frames / elapsed:.1f} display updates/s")
             except StopIteration:

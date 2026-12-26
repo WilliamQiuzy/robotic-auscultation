@@ -107,3 +107,5 @@ header{height:72px}
  #chart{height:66px}
 }
 @media(max-width:460px){.controls{gap:3px}.controls button{min-width:24px}#stamp{width:53px;letter-spacing:0}#slow{min-width:33px}header .source{display:none}.numbers{font-size:11px}#contact .intro{gap:12px 5px}}
+
+@media(max-width:395px){header nav a[href="#agent"]{display:none}}

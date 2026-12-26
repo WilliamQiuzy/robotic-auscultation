@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Seeing around the probe · Robotic Auscultation</title>
+  <meta name="description" content="Examine paired depth and spring control trials on a simulated OpenArm. Inspect motion under occlusion, contact timing and force errors.">
+  <link rel="icon" href="assets/mark.svg">
+  <link rel="stylesheet" href="player.css">
+  <link rel="stylesheet" href="contact-study.css">
+  <script defer src="contact-study.js"></script>
+</head>
+<body>
+<header>
+  <a class="brand" href="./">
+    <svg viewBox="0 0 44 34" aria-hidden="true"><path d="M3 18h4m5-9v16M19 3v28M26 9v16m7-12v8m7-5v2"/></svg>
+    Robotic Auscultation
+  </a>
+  <nav><a href="./">Simulator</a><a href="#results">Trials</a><a href="https://github.com/WilliamQiuzy/robotic-auscultation/blob/main/docs/CONTACT_RESEARCH.md">Methods ↗</a></nav>
+</header>
+<main>
+  <section class="lead">
+    <div>
+      <p class="eyebrow">OpenArm &nbsp; / &nbsp; Simulation study</p>
+      <h1>Seeing around <br>the probe</h1>
+      <p>The stethoscope hides the point it is trying to reach. Can a camera track the surface around it well enough to guide contact?</p>
+      <p class="summary-text">Across two sets of 128 simulated scenes, depth helped time the first touch. Accounting for the spring’s damping made the larger difference to force tracking.</p>
+    </div>
+    <figure>
+      <div class="lens">
+        <canvas id="crop" width="896" height="504" role="img" aria-label="Enlarged RobotCam view with the center and rim sampling locations projected onto the recorded scene."></canvas>
+        <div id="label">RobotCam</div>
+        <button id="motion" type="button">Pause</button>
+      </div>
+      <figcaption><span><i></i>Rim samples</span><span><i></i>Center samples</span><a href="./#occlusion">Full replay ↗</a></figcaption>
+    </figure>
+  </section>
+  <section class="probe-note">
+    <h2>167 hidden frames</h2>
+    <p>On the original seated replay, the rim tracked relative surface movement with <b>0.063 mm</b> mean absolute error during occlusion. The center gave <b>2.465 mm</b>. Dots show sample locations, including blocked rays. This offline check uses ideal rendered depth. The control trials below use separate synthetic surfaces.</p>
+  </section>
+  <section id="results">
+    <p class="eyebrow">Paired experiments &nbsp; / &nbsp; 1 kHz dynamics</p>
+    <h2>Where did the improvement come from?</h2>
+    <div class="selectors">
+      <label>Experiment<select id="study">
+        <option value="damping">02 · Depth and damping</option>
+        <option value="evaluation">01 · Depth alone</option>
+      </select></label>
+      <label>Simulation<select id="engine">
+        <option value="">MuJoCo 3.10.0</option>
+        <option value="rerun">MuJoCo 4.2.0</option>
+      </select></label>
+      <label>Compare against<select id="base">
+        <option value="spring">Spring feedback</option>
+        <option value="compensated">Damping only</option>
+        <option value="rim">Depth only</option>
+      </select></label>
+      <label>Measure<select id="measure">
+        <option value="mae_n">Force error</option>
+        <option value="touch_ms">First-touch error</option>
+        <option value="axial_n">Axial force error</option>
+      </select></label>
+    </div>
+    <p id="error" role="alert" hidden>Trial data unavailable. Reload this page or open the materials below.</p>
+    <div id="analysis" hidden>
+      <div class="numbers">
+        <div><span id="base-name"></span><strong id="before"></strong></div>
+        <div><span id="method"></span><strong id="after"></strong></div>
+        <div><span>Mean reduction</span><strong id="reduction"></strong></div>
+        <div><span>Better cases</span><strong id="wins"></strong></div>
+      </div>
+      <div class="chart">
+        <div class="heading"><b id="ylabel">Paired reduction</b><span id="interval"></span></div>
+        <svg id="plot" role="img" aria-label="Signed reduction in error for each of 128 trials, grouped by sensor condition"></svg>
+        <div class="key"><span><i></i>Lower error</span><span><i></i>Higher error</span><span>Each bar is one case, sorted within condition.</span></div>
+        <div class="inspect">
+          <label>Inspect case<select id="case"></select></label>
+          <div id="details" aria-live="polite"></div>
+        </div>
+      </div>
+      <p id="verdict"></p>
+      <p class="caution">Inspect peaks as well as averages. In the first study, one 3.10.0 trial reached 81.77 N in summed contact magnitudes. The simultaneous axial component was 1.83 N. The two environments produced different contact extremes.</p>
+      <div class="table-box">
+        <table>
+          <caption>All controllers · 128 cases each</caption>
+          <thead><tr><th>Controller</th><th>Force MAE<br>N</th><th>Hold MAE<br>N</th><th>Touch MAE<br>ms</th><th>Peak P95<br>N</th><th>Max peak<br>N</th><th>Hold losses<br>cases</th></tr></thead>
+          <tbody id="scores"></tbody>
+        </table>
+      </div>
+      <p class="fine">MAE is mean absolute error. The force window spans 2.10 to 8.05 s. First-touch errors are absolute deviations from 2.65 s. Hold losses count cases with any sample at or below 0.05 N during the hold. Intervals use 10,000 stratified paired bootstrap samples.</p>
+      <a class="data" id="download" download>Download selected trials ↓</a>
+    </div>
+  </section>
+</main>
+<footer><p>Simulation only. No hardware or clinical validation.</p><a href="https://github.com/WilliamQiuzy/robotic-auscultation/blob/main/docs/CONTACT_RESEARCH.md">Protocols, data and reproduction ↗</a></footer>
+</body>
+</html>

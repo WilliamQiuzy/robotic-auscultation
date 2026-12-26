@@ -6,6 +6,8 @@ Watch the gap close between the probe and the shirt. As the back moves, the cont
 
 The browser plays a rendered simulation. The [interactive viewer](#interactive-viewer) runs the seven-joint dynamics again and lets you orbit the scene. Both are separate from the [GPT-6.3 supervisor](astra_native_supervisor_v1.md), [agent replay](ASTRA.md) and [original Isaac Sim comparison](history.html#rebuilt-comparison). No part of this study connects to hardware, queries a model, uses patient recordings or measures clinical performance.
 
+The [depth control study](CONTACT_RESEARCH.md) uses the same optics in a separate controller. Add `--combined` to the viewer command below to run it on the clothed patch. In this mode **F** selects either depth plus damping or enhanced spring feedback for the next cycle.
+
 ## What RobotCam measures
 
 The opening shot shows the fixed sensor on its bracket. **External** follows the arm. **RGB** and **Depth** show the same 640 × 360 pinhole camera. A single 1920 × 1080 video contains all three views and the synthetic audio. Switching views crops that frame without seeking, decoding a second movie or changing the audio clock. Pause and use the frame buttons to inspect the transition.

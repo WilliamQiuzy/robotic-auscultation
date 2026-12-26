@@ -1,0 +1,68 @@
+body{max-width:1200px;--teal:#006957;--rust:#b14016;line-height:1.55}
+.brand svg{stroke:var(--teal)}
+.lead{display:grid;grid-template-columns:1fr 1.3fr;gap:6%;align-items:center;padding:clamp(34px,5vw,72px) 0}
+.eyebrow,.selectors label,.inspect label,#label{font:600 11px/1.3 ui-monospace,monospace;letter-spacing:.075em;text-transform:uppercase;color:var(--teal)}
+h1,h2{font-weight:680;letter-spacing:-.06em;line-height:1.02}
+h1{font-size:clamp(47px,5.1vw,76px);margin:20px 0 24px}
+.lead p:not(.eyebrow){font-size:clamp(16px,1.35vw,19px);max-width:43ch;letter-spacing:-.015em}
+.lead .summary-text{margin-top:16px;font-size:16px;color:#425952}
+figure{margin:0}
+.lens{position:relative;overflow:hidden;aspect-ratio:16/9;border-radius:14px;background:#1b2628}
+#label,#motion{position:absolute;background:#0b1717d9;color:white;padding:8px 12px;border-radius:6px;font-size:12px}
+#label{left:14px;top:14px}
+#motion{right:14px;bottom:14px;min-width:68px}
+figcaption,.key,.heading,.inspect{display:flex;align-items:center;gap:18px;font-size:13px}
+figcaption{margin-top:12px}
+figcaption a,.key span:last-child,.heading span{margin-left:auto}
+i{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--teal);margin-right:6px}
+span:nth-child(2)>i{background:var(--rust)}
+.probe-note{border-block:1px solid var(--rule);display:grid;grid-template-columns:1fr 2fr;gap:5%;align-items:center;padding:32px 0}
+.probe-note h2{font-size:clamp(29px,3vw,41px);color:var(--teal)}
+.probe-note p,.fine,.caution,footer{color:#435950}
+#results{padding:60px 0}
+#results h2{font-size:clamp(39px,3.5vw,54px);margin:16px 0 32px}
+.selectors,.numbers{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px}
+select{min-width:0;width:100%;display:block;background:transparent;font:600 15px Manrope,sans-serif;letter-spacing:0;color:var(--ink);border:1px solid #adbcb4;border-radius:7px;padding:10px 7px;margin-top:7px}
+select:disabled{opacity:.65}
+.numbers{padding:34px 0 22px}
+.numbers span{font-size:14px;color:#465a52}
+.numbers strong{display:block;font-size:clamp(24px,3vw,44px);letter-spacing:-.055em;font-weight:630}
+.numbers div:nth-child(n+3) strong{color:var(--teal)}
+.chart{background:#fff;border:1px solid var(--rule);border-radius:12px;padding:24px}
+.heading,.key{flex-wrap:wrap;gap:5px 18px}
+#plot{display:block;width:100%;height:302px;overflow:visible}
+#plot text{font:550 12px Manrope,sans-serif;fill:#445852}
+#plot g{cursor:pointer}
+#plot .active rect:first-child{fill:#d4e5df}
+.inspect{border-top:1px solid var(--rule);margin-top:20px;padding-top:18px;gap:32px}
+.inspect label{width:202px;flex-shrink:0}
+#details{font-size:15px;font-variant-numeric:tabular-nums}
+#verdict{font-weight:650;font-size:19px;margin:28px 0 10px}
+.caution,.fine{max-width:94ch;font-size:15px}
+.table-box{overflow:auto;margin:30px 0 15px}
+table{border-collapse:collapse;width:100%;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+td,th{padding:12px 8px;border-bottom:1px solid var(--rule)}
+th{font-size:13px;color:#485d55}
+th:first-child,td:first-child,caption{text-align:left}
+caption{font-weight:680;font-size:20px}
+tr.highlight{background:#e4f0ea}
+.data{display:inline-block;margin-top:18px;border-bottom:1px solid}
+footer{border-top:1px solid var(--rule);padding:24px 0 42px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:14px;font-size:14px}
+@media(max-width:850px){
+ .lead,.probe-note{grid-template-columns:1fr;gap:22px}
+ .lead p:not(.eyebrow){max-width:68ch}.lead br{display:none}
+ h1 br:after{content:" "}
+ .selectors,.numbers{grid-template-columns:1fr 1fr}
+ .numbers strong{font-size:32px}
+ .chart{padding:15px}.inspect{gap:14px;flex-wrap:wrap}
+ .key span:last-child,.heading span{margin-left:0}
+}
+@media(max-width:600px){
+ nav a:not(:last-child){display:none}.lead br{display:inline}
+ .eyebrow{font-size:10px} #results{padding:35px 0}
+ figcaption{gap:10px;font-size:11px}
+ .selectors{gap:16px 10px}.selectors label{font-size:10px}select{font-size:12px;padding:9px 3px}
+ .numbers strong{font-size:25px}.numbers span{font-size:13px}
+ #label{top:8px;left:8px;font-size:10px}.table-box{font-size:14px}
+ #motion{bottom:8px;right:8px}
+}

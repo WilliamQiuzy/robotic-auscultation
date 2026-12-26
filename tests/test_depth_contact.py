@@ -122,3 +122,28 @@ def test_zero_damping_reuses_the_identical_baseline():
     expected, *_ = simulate(case, "rim")
     rows, *_ = simulate_arm(case, "rim")
     np.testing.assert_array_equal(rows, expected)
+
+
+@pytest.mark.parametrize("file", ["evaluation", "replication", "damping", "damping-replication"])
+def test_all_stored_intervals(file):
+    import json
+
+    from demo.contact import damping, experiment
+    from demo.contact.simulate import ROOT
+
+    bundle = json.loads((ROOT / "docs/data/contact" / (file + ".json")).read_text())
+    analyze = damping.analyze if file.startswith("damping") else experiment.analyze
+    report = analyze(bundle["trials"])
+    assert report["criteria"] == bundle["summary"]["criteria"]
+    for group, summary in report.items():
+        if group in ("criteria", "passed"):
+            continue
+        for key, value in summary["effects"].items():
+            expected = bundle["summary"][group]["effects"][key]
+            if file.startswith("damping"):
+                for metric, measure in value.items():
+                    np.testing.assert_allclose(
+                        measure["interval"], expected[metric]["interval"], atol=1e-10
+                    )
+            else:
+                np.testing.assert_allclose(value["interval"], expected["interval"], atol=1e-10)

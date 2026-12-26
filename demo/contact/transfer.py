@@ -8,7 +8,8 @@ from pathlib import Path
 import mujoco as mj
 import numpy as np
 
-from .depth import PIXELS, Registration
+from .damping import simulate_arm
+from .depth import CORE, PIXELS, RIM, Registration
 from .experiment import cases, metrics
 from .film import read_frame
 from .simulate import DURATION, FPS, HZ
@@ -52,13 +53,14 @@ def rendered_motion(run):
 
 def shirt_metrics(surface):
     data = {}
-    for mode in MODES:
+    for mode in (*MODES, "compensated", "combined"):
         trials = []
         for name, seed in cases(False):
             if seed % 100 >= 4:
                 continue
             case = replace(make_case(seed, name), surface=surface)
-            rows, _, _, axial = simulate(case, mode)
+            simulator = simulate if mode in MODES else simulate_arm
+            rows, _, _, axial = simulator(case, mode)
             trials.append(score(rows, axial))
         data[mode] = metrics(trials)
     return data
@@ -75,6 +77,7 @@ if __name__ == "__main__":
         "mujoco": mj.__version__,
         "render": rendered_motion(args.run),
         "patch_n": 16,
+        "pixels": {"rim": PIXELS[RIM].tolist(), "center": PIXELS[CORE].tolist()},
         "patch": shirt_metrics(np.load(args.surface)),
     }
     print(json.dumps(report, indent=2, allow_nan=False))
