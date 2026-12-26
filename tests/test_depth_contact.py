@@ -101,3 +101,24 @@ def test_fixed_splits_pairing_and_units():
 
     result = paired([row(-22), row(12)], [row(15), row(-5)], "touch_ms")
     assert result == {"n": 2, "wins": 2, "ties": 0, "interval": [7.0, 7.0], "reduction": 7.0}
+
+
+def test_damping_filter_reconstructs_unmodified_force_reference():
+    from demo.contact.damping import DampedController
+    from demo.contact.trial import FORCE_GOAL, REFERENCE
+
+    controller = DampedController("spring", 18)
+    for i, nominal in enumerate(REFERENCE):
+        previous = controller.compression
+        controller.step(i, nominal, 0, None)
+        s = controller.compression
+        assert abs(500 * s + 18000 * (s - previous) - FORCE_GOAL[i]) < 1e-10
+
+
+def test_zero_damping_reuses_the_identical_baseline():
+    from demo.contact.damping import simulate_arm
+
+    case = make_case(1203, "delayed")
+    expected, *_ = simulate(case, "rim")
+    rows, *_ = simulate_arm(case, "rim")
+    np.testing.assert_array_equal(rows, expected)
