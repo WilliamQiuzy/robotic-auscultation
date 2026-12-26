@@ -1,0 +1,40 @@
+{
+  "frames": 53,
+  "error_mm": {
+    "clean": {
+      "released": 0.0,
+      "cylinder": 6.92228,
+      "stepped": 0.14944
+    },
+    "plus": {
+      "released": 2.60135,
+      "cylinder": 6.53679,
+      "stepped": 0.14946
+    },
+    "minus": {
+      "released": 2.60417,
+      "cylinder": 6.92231,
+      "stepped": 0.14943
+    },
+    "121200": {
+      "released": 2.89703,
+      "cylinder": 7.75041,
+      "stepped": 0.62378
+    },
+    "121201": {
+      "released": 2.88873,
+      "cylinder": 7.14396,
+      "stepped": 0.15817
+    },
+    "121202": {
+      "released": 3.48139,
+      "cylinder": 7.00266,
+      "stepped": 0.08293
+    },
+    "121203": {
+      "released": 3.66786,
+      "cylinder": 6.92228,
+      "stepped": 0.16154
+    }
+  }
+}
