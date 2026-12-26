@@ -11,6 +11,9 @@ from .astra_supervisor import canonical, need
 
 PUBLIC = {'index.html', 'player.css', 'player.js', 'assets/mark.svg',
           'contact.css', 'contact.js', 'assets/architecture.svg',
+          'probe-study.html', 'probe-study.css', 'probe-study.js',
+          *('data/probe/' + name + '.json' for name in
+            ('example', 'evaluation', 'replication', 'stepped', 'followup')),
           'contact-study.html', 'contact-study.css', 'contact-study.js',
           *('data/contact/' + name + '.json' for name in
             ('evaluation', 'replication', 'damping', 'damping-replication', 'transfer')),

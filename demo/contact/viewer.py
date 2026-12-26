@@ -12,7 +12,7 @@ from .robotcam import HEIGHT, RobotCam
 from .simulate import CENTER, TARGET, URDF, model_xml, run, trajectory
 
 
-def display_model(folder, arm, surface):
+def display_model(folder, arm, surface, *, radius_shift=None):
     xml = ET.fromstring(model_xml(surface))
     assets, world = xml.find("asset"), xml.find("worldbody")
     ET.SubElement(xml, "visual").append(ET.Element("global", offwidth="1280", offheight="720"))
@@ -95,8 +95,24 @@ def display_model(folder, arm, surface):
         geom(link, "cylinder", f"{x} 0 .134", silver, size=".003 .019")
     pad = world.find(".//body[@name='pad']")
     pad.find("geom").set("rgba", black)
-    geom(pad, "cylinder", "0 0 -.028", black, size=".034 .008")
-    geom(pad, "cylinder", "0 0 -.012", silver, size=".029 .01")
+    if radius_shift is None:
+        geom(pad, "cylinder", "0 0 -.028", black, size=".034 .008")
+        geom(pad, "cylinder", "0 0 -.012", silver, size=".029 .01")
+    else:
+        from .probe_replay import LAYERS
+        from .simulate import TOOL
+
+        pad.find("geom").set("rgba", "0 0 0 0")
+        for i, (center, radius, height) in enumerate(LAYERS):
+            geom(
+                pad,
+                "cylinder",
+                f"0 0 {center - TOOL}",
+                black if i % 2 == 0 else silver,
+                size=f"{radius + radius_shift} {height / 2}",
+            )
+        for x in (-0.023, 0.023):
+            geom(pad, "cylinder", f"{x} 0 {0.15 - TOOL}", black, size=".006 .0065")
     geom(world, "box", "0 -.017 .423", silver, size=".061 .0475 .3455")
     geom(world, "box", "-.16 -.035 0", silver, size=".355 .405 .08")
     geom(world, "box", ".82 .16 .05", black, size=".23 .25 .037")
@@ -143,21 +159,50 @@ def main():
         action="store_true",
         help="Compare the depth and damping controller with enhanced spring feedback",
     )
+    controls.add_argument(
+        "--paired",
+        action="store_true",
+        help="Compare same-ray calibration with released rim tracking on the seated patch",
+    )
     parser.add_argument("--cycles", type=int, help="Exit after this many ten-second cycles")
     args = parser.parse_args()
     surface = np.load(args.folder / "surface.npy")
-    model = display_model(args.folder.resolve(), args.assets.resolve(), surface)
+    shift = None
+    if args.paired:
+        from dataclasses import replace
+
+        from .probe_trials import condition
+        from .stepped_experiment import setup
+        from .trial import make_case
+
+        case = replace(make_case(121300, "standard"), surface=surface)
+        field = condition("joint", case.seed)
+        shift = field.radius - 0.032
+    model = display_model(args.folder.resolve(), args.assets.resolve(), surface, radius_shift=shift)
     sensor_id = model.camera("RobotCam").id
     data = mj.MjData(model)
     ik = trajectory(mj.MjModel.from_xml_string(model_xml(surface)))
     feedback = not args.open_loop
 
     def name(enabled):
+        if args.paired:
+            return "Same-ray calibration" if enabled else "Released rim"
         if args.combined:
             return "Depth + damping" if enabled else "Spring only"
         return "Feedback" if enabled else "Open loop"
 
     def cycle(enabled, on_frame=None):
+        if args.paired:
+            control, stream = setup(case, field, "paired" if enabled else "released")
+            return run(
+                feedback=False,
+                surface=surface,
+                ik=ik,
+                motion=case.motion,
+                controller=control,
+                camera=stream,
+                on_frame=on_frame,
+            )
         if not args.combined:
             return run(feedback=enabled, surface=surface, ik=ik, on_frame=on_frame)
         from .damping import DampedController

@@ -1,6 +1,6 @@
 # Robotic Auscultation
 
-[**Explore the cameras**](https://williamqiuzy.github.io/robotic-auscultation/) · [Paired experiments](https://williamqiuzy.github.io/robotic-auscultation/contact-study.html) · [Watch with sound](https://williamqiuzy.github.io/robotic-auscultation/assets/contact/cycle.mp4) · [Reproduce in MuJoCo](docs/CONTACT.md) · [Direct the agent](https://williamqiuzy.github.io/robotic-auscultation/#agent)
+[**Explore the cameras**](https://williamqiuzy.github.io/robotic-auscultation/) · [Probe calibration](https://williamqiuzy.github.io/robotic-auscultation/probe-study.html) · [Paired experiments](https://williamqiuzy.github.io/robotic-auscultation/contact-study.html) · [Watch with sound](https://williamqiuzy.github.io/robotic-auscultation/assets/contact/cycle.mp4) · [Reproduce in MuJoCo](docs/CONTACT.md) · [Direct the agent](https://williamqiuzy.github.io/robotic-auscultation/#agent)
 
 Watch a seven-joint OpenArm bring a spring-loaded stethoscope to a seated human model. The wide view shows the fixed RGB-D camera above the arm. The two panels on the right show its color image and optical depth at the same instant.
 
@@ -9,6 +9,14 @@ Watch a seven-joint OpenArm bring a spring-loaded stethoscope to a seated human 
 Choose [**See occlusion**](https://williamqiuzy.github.io/robotic-auscultation/#occlusion) in the player. At 1.625 s the tool hides the target. Switch between **RGB** and **Depth** to see why the measured surface suddenly moves closer. [**See return**](https://williamqiuzy.github.io/robotic-auscultation/#clear) jumps to the first clear frame at 8.583 s. Turn on sound for synthesized motor and contact audio.
 
 **Force tracking in this simulation** · Over a 3.1 s hold with 2.5 mm surface motion and a 4 N target, the mean absolute force error was **0.08 N with feedback** and **0.70 N open loop**. The [paired runs](docs/CONTACT.md) use the same motion and body surface. This is a single synthetic contact study with no patient recording or clinical validation.
+
+### Using the probe to calibrate the camera
+
+[**Follow one pixel through occlusion**](https://williamqiuzy.github.io/robotic-auscultation/probe-study.html) · [Method and counterexamples](docs/PROBE_STUDY.md) · [Experiment protocol](docs/PROBE_PROTOCOL.md)
+
+A depth pixel first sees the surface, then the side of the stethoscope, then its rear face. We use the difference between the two tool readings to estimate the housing radius and correct the earlier surface reading. This requires no training or separate calibration motion.
+
+Across 40 held-out simulations with spatial depth bias and a radius error, mean absolute first-touch timing error fell from **87.3 to 42.8 ms**. A separate eight-layer probe test gave **98.6 to 41.6 ms**. When tool and surface returns had different biases the original correction made timing worse. Partial correction helped in a fresh follow-up, which missed its four-group criterion. [Inspect all 480 held-out scenes](https://williamqiuzy.github.io/robotic-auscultation/probe-study.html#results).
 
 ### Seeing around the probe
 

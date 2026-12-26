@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>When the probe blocks the view · Robotic Auscultation</title>
+  <meta name="description" content="Follow one simulated depth pixel from the surface to a moving probe and inspect paired timing errors across 480 scenes.">
+  <link rel="icon" href="assets/mark.svg">
+  <link rel="stylesheet" href="player.css">
+  <link rel="stylesheet" href="probe-study.css">
+  <script defer src="probe-study.js"></script>
+</head>
+<body>
+<header>
+  <a class="brand" href="./">
+    <svg viewBox="0 0 44 34" aria-hidden="true"><path d="M3 18h4m5-9v16M19 3v28M26 9v16m7-12v8m7-5v2"/></svg>
+    Robotic Auscultation
+  </a>
+  <nav><a href="./">Simulator</a><a href="contact-study.html">Rim tracking</a><a href="#results">Results ↓</a></nav>
+</header>
+<main>
+  <section class="top">
+    <div><p class="micro">Study 03 &nbsp; / &nbsp; Simulated depth</p>
+      <h1>When the probe<br>blocks the view</h1></div>
+    <p>One pixel sees the surface, then the side of the probe, then its flat back. The last two readings help us correct the first. Follow a pixel through the approach.</p>
+  </section>
+  <section class="scope" aria-label="Interactive measurement trace">
+    <div id="status" role="status">Loading the development trace…</div>
+    <div class="instrument" hidden id="instrument">
+      <div>
+        <div class="line"><span class="micro">RobotCam &nbsp; / &nbsp; 121 rays</span><span id="pix"></span></div>
+        <svg viewBox="0 0 360 286" id="rays" aria-label="Select a projected camera sample. Arrow keys move between samples." tabindex="0" role="group"></svg>
+        <div class="swatches"><span><i></i>Surface</span><span><i></i>Side</span><span><i></i>Rear</span><span><i></i>Missing</span></div>
+      </div>
+      <div class="detail">
+        <div class="line"><span class="micro">Optical depth &nbsp; / &nbsp; mm</span><span id="phase"></span></div>
+        <svg viewBox="0 0 510 145" id="series" role="img" aria-label="Depth by exposure time, colored by first return"></svg>
+        <div class="readings">
+          <div>Crossing rays<strong id="cross"></strong><small id="matched"></small></div>
+          <div>Radius change<strong id="radius"></strong><small id="radiusTruth"></small></div>
+          <div>Pixel correction<strong id="bias"></strong><small id="biasTruth"></small></div>
+        </div>
+      </div>
+    </div>
+    <div class="scrub">
+      <button id="play" type="button" disabled>Play</button>
+      <input type="range" min="0" max="74" value="55" aria-label="Exposure time" id="frame" disabled>
+      <output for="frame" id="clock"></output>
+    </div>
+  </section>
+  <div class="caption"><span>Development case 121300 · 25 Hz · 80 ms delivery delay</span><a href="data/probe/example.json" download>Trace ↓</a></div>
+  <section class="steps">
+    <div><b>01 &nbsp; Store the surface</b><p>Save the first nine clear depth frames. Track movement around the rim as the center disappears.</p></div>
+    <div><b>02 &nbsp; Measure the housing</b><p>At a fixed pixel, subtract the flat-face error from the side error. A constant pixel bias cancels, revealing the radius error.</p></div>
+    <div><b>03 &nbsp; Revisit the first reading</b><p>Correct the saved depths with the revised geometry. Unmatched rays use the median correction. Only the display sees the true labels.</p></div>
+  </section>
+  <section id="results">
+    <p class="micro">Held-out scenes &nbsp; / &nbsp; 40 paired trials per condition</p>
+    <h2>How close was the first touch?</h2>
+    <p>Each dot compares the same simulated scene under two controllers. A positive value means the highlighted controller touched closer to the target time of 2.65 seconds.</p>
+    <div class="choices">
+      <label>Experiment<select id="run"><option value="evaluation">Cylinder · MuJoCo 3.10</option><option value="replication">Cylinder · MuJoCo 4.2</option><option value="stepped">Stepped · MuJoCo 3.10</option><option value="followup">Motion follow-up · 3.10</option></select></label>
+      <label>Condition<select id="group"></select></label>
+      <label>Compare against<select id="base"></select></label>
+    </div>
+    <p id="error" role="alert"></p>
+    <div id="scores" hidden>
+      <div class="numbers">
+        <div><span id="reference"></span><strong id="ref"></strong></div>
+        <div><span id="method">Same-ray method</span><strong id="test"></strong></div>
+        <div>Mean reduction<strong id="delta"></strong></div>
+        <div>Wins / ties / losses<strong id="wins"></strong></div>
+      </div>
+      <div class="chart">
+        <div class="caption"><b>Reduction in absolute error · ms</b><span id="interval"></span></div>
+        <svg id="points" viewBox="0 0 900 125" role="img" aria-label="Individual paired differences and zero reference"></svg>
+        <div class="caption"><label>Inspect trial <select id="seed"></select></label><span id="outcome"></span></div>
+      </div>
+      <p id="context"></p>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Controller</th><th>Time MAE<br>ms</th><th>Force MAE<br>N</th><th>Peak p95<br>N</th><th>Hold losses<br>cases</th></tr></thead>
+        <tbody id="table"></tbody>
+      </table></div>
+      <div class="caption"><span>Peak uses summed normal forces. The research decision uses axial peak force.</span><a id="download" download>All trials ↓</a></div>
+    </div>
+  </section>
+  <section class="end"><h2>Where it breaks</h2><p>A pixel has to carry the same offset from the tool to the surface. A change in return bias can invalidate that transfer. An incorrect housing profile can introduce error even with a clean camera.</p>
+    <a href="https://github.com/WilliamQiuzy/robotic-auscultation/blob/main/docs/PROBE_STUDY.md">Methods, limitations and reproduction ↗</a>
+  </section>
+</main>
+</body>
+</html>

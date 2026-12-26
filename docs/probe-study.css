@@ -1,0 +1,68 @@
+body{max-width:1176px;--green:#006455;--mint:#66e0be;--warm:#ffad69;--grey:#a0b6bf;line-height:1.52}
+.brand svg{stroke:var(--green)}
+.top{display:grid;grid-template-columns:1.1fr .9fr;gap:6%;align-items:end;padding:clamp(32px,4.1vw,66px) 0 36px}
+h1,h2{letter-spacing:-.056em;font-weight:680;line-height:1.03}
+h1{font-size:clamp(43px,5.3vw,74px);margin-top:16px}
+h2{font-size:clamp(34px,4vw,53px);margin:16px 0 20px}
+.top>p,#results>p:not(.micro),.end p{font-size:clamp(17px,1.5vw,20px);color:#35433e;max-width:69ch}
+.micro{color:var(--green);font-weight:650}
+.scope{background:#122324;color:#f4faf5;border-radius:16px;padding:clamp(18px,2.8vw,40px);font:13px/1.5 ui-monospace,monospace}
+.scope .micro{color:#bdd4d0;letter-spacing:.105em;font-size:11px}
+.instrument{display:grid;grid-template-columns:39% 1fr;gap:5%}
+.line,.swatches,.scrub,.caption{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.line{height:24px}
+.scope svg,#points{display:block;width:100%;touch-action:pan-y;cursor:pointer}
+#rays{max-height:300px;margin:10px 0}
+#rays:focus-visible{outline:2px solid var(--mint)}
+#phase{color:var(--mint)}
+.swatches{font-size:12px;color:#ccdbd8;justify-content:center;gap:16px}
+i{display:inline-block;width:9px;height:9px;background:var(--grey);border-radius:50%;margin-right:6px}
+span:nth-child(2) i{background:var(--warm)}
+span:nth-child(3) i{background:var(--mint)}
+span:nth-child(4) i{background:transparent;border:1px solid #839391}
+.detail{display:flex;flex-direction:column;justify-content:space-between;gap:20px}
+.readings,.steps,.choices,.numbers{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.readings,.numbers{border-top:1px solid #394c4a;padding-top:20px;font:550 14px/1.4 Manrope,Arial,sans-serif}
+.readings strong,.numbers strong{font-weight:650;display:block;font-size:clamp(22px,2.25vw,32px);letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+.readings small{font-size:12px;color:#acc4bf}
+.scrub{border-top:1px solid #394c4a;margin-top:26px;padding-top:20px;gap:18px}
+#play{font:700 14px Manrope,sans-serif;background:var(--mint);color:#142223;min-width:84px;border-radius:30px;padding:8px 12px}
+input[type=range]{accent-color:var(--mint);width:100%;min-width:40px;cursor:pointer;margin:0;flex:1}
+#clock{min-width:6ch}
+.caption{font-size:13px;margin:12px 0;flex-wrap:wrap;color:#4a5c55}
+a:hover{text-decoration:underline}
+.caption a,.end a{color:var(--green);font-weight:750}
+.steps{gap:5%;padding:34px 0 55px}
+.steps b{color:var(--green);font-size:18px;letter-spacing:-.03em}
+.steps p{margin-top:8px;color:#425049}
+#results,.end{padding:50px 0;border-top:1px solid var(--rule)}
+.choices{margin:32px 0;gap:24px}
+label{font-size:13px;color:#445048;font-weight:650}
+select{display:block;font:600 15px Manrope,Arial,sans-serif;background:transparent;cursor:pointer;color:var(--ink);border:0;border-bottom:1px solid #83978d;padding:10px 2px;width:100%;border-radius:0}
+.numbers{grid-template-columns:repeat(4,1fr);border:0;padding:12px 0 25px}
+.numbers strong{color:var(--green);font-size:clamp(22px,2.7vw,38px)}
+.chart{padding:10px 26px 14px;background:#e8ede8;border-radius:14px}
+#seed{display:inline;width:auto;font-size:13px;margin-left:6px}
+#context{margin:25px 0;color:#445049;max-width:80ch}
+.table-wrap{overflow:auto}
+table{width:100%;border-collapse:collapse;text-align:right;font-variant-numeric:tabular-nums;font-size:15px}
+td,th{padding:10px;border-bottom:1px solid var(--rule);white-space:nowrap}
+th{color:#425049;font-size:13px}
+td:first-child,th:first-child{text-align:left}
+tr.current{background:#d7eee6;color:#074f43;font-weight:750}
+.end p{margin-bottom:20px}
+@media(max-width:900px){
+  .top,.instrument{grid-template-columns:1fr;gap:22px}
+  .top br{display:none}.scope{padding:24px}.instrument{gap:32px}
+  .detail{gap:14px}.steps{gap:18px}.swatches{gap:12px}
+  .steps,.choices{grid-template-columns:1fr}.choices{gap:14px}
+  .numbers{grid-template-columns:repeat(2,1fr)}
+}
+@media(max-width:640px){
+  nav a:not(:last-child){display:none}.top br{display:block}
+  .scope{padding:15px}.scope .micro{font-size:9px}.scope,.swatches{font-size:11px}
+  .swatches{gap:9px}.readings,.readings small{font-size:11px}.readings{gap:8px}
+  .readings strong{font-size:17px}.scrub{gap:12px}#play{min-width:65px}
+  .chart{padding:5px 12px}.steps{padding:24px 0 36px}.caption{font-size:12px}
+  #results,.end{padding:32px 0}.line{gap:4px}
+}

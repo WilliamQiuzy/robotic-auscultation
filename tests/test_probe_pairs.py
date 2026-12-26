@@ -6,7 +6,13 @@ import pytest
 
 from demo.contact.depth import GRID, LENGTHS
 from demo.contact.probe_experiment import analyze, jobs
-from demo.contact.probe_trials import DELAY, Measurements, condition, first_returns, simulate
+from demo.contact.probe_trials import (
+    DELAY,
+    Measurements,
+    condition,
+    first_returns,
+    simulate,
+)
 from demo.contact.ray_calibration import Observation, Pairs, intersections
 from demo.contact.simulate import TARGET, model_xml
 from demo.contact.trial import REFERENCE, make_case, shared_ik
@@ -90,3 +96,26 @@ def test_seeds_and_pairing():
     assert (len(pilot), len(heldout)) == (24, 240)
     with pytest.raises(ValueError, match="unpaired"):
         analyze([], False)
+
+
+def test_stepped_projection_is_nearest_layer_without_guide_occlusion():
+    from demo.contact.probe_replay import stepped
+    from demo.contact.stepped_experiment import stepped_scene
+
+    model = stepped_scene(make_case(121300, "standard").surface, 0.0)
+    data = mj.MjData(model)
+    hit = np.empty(len(GRID), dtype=np.int32)
+    dist = np.empty(len(GRID))
+    counts = np.zeros(2, dtype=int)
+    for tick in range(1200, 2520, 80):
+        data.qpos[:7] = shared_ik()(REFERENCE[tick])
+        data.mocap_pos[0] = TARGET
+        mj.mj_forward(model, data)
+        first_returns(model, data, hit, dist)
+        pad = data.body("pad")
+        z, j = stepped(pad.xpos, pad.xmat.reshape(3, 3))
+        # Last two geoms are the unmodeled guide bushings.
+        valid = np.isfinite(z) & (hit < model.ngeom - 2)
+        np.testing.assert_allclose(z[valid], (dist / LENGTHS)[valid], atol=1e-9, rtol=0)
+        counts += [(valid & (j == 0)).sum(), (valid & (j < 0)).sum()]
+    assert min(counts) > 50

@@ -91,6 +91,8 @@ python -m demo.contact.subject "$STUDY/subject" "$STUDY/back.npy" --viewer-asset
 mjpython -m demo.contact.viewer "$STUDY/viewer" "$STUDY/openarm"
 ```
 
+For the [same-ray calibration experiment](PROBE_STUDY.md), append `--paired --sensor`. The camera shows the stepped housing. **F** toggles same-ray correction and the released depth controller on the next cycle. This uses the seated surface with development case 121300 for motion and perturbations. The controller reads the separate sparse optical simulation.
+
 Drag to orbit. Press **V** to switch between the fixed RobotCam and exterior, **C** to alternate the wide and close exterior views and **F** to switch feedback for the next cycle. Use `--sensor` to start in RobotCam. The interactive view matches the sensor pose and vertical field of view but uses square pixels and the current window aspect ratio. Use the rendered sensor passes for pixel measurements. The overlay shows the current solver time, force and travel. Use `--cycles 1` to exit automatically or `--snapshot "$STUDY/hold.png"` to render one frame. If the macOS launcher cannot find otool and the standalone Command Line Tools are installed, prefix the command with `DEVELOPER_DIR=/Library/Developer/CommandLineTools`. The viewer is silent. Use the rendered movie for synthesized sound.
 
 ### Generate the paired runs and movie
