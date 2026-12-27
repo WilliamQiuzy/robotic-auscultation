@@ -78,3 +78,52 @@ def test_bootstrap_unit_and_archive_checks(tmp_path):
     (tmp_path / "S5.zip").write_bytes(b"wrong source")
     with pytest.raises(ValueError, match="mismatch"):
         verify(tmp_path, "S5")
+
+
+def test_relative_motion_rejects_large_changes_and_cancels_fixed_range_bias():
+    from demo.contact.depth import RAYS, RIM
+    from demo.transfer.motion import RelativeRim
+
+    start = np.linspace(0.43, 0.69, len(RIM))
+    for gain in [0.5, 1.0]:
+        tracker = RelativeRim(gain)
+        for _ in range(9):
+            tracker.update(start)
+        shifted = start + 0.004 / RAYS[:, 0]
+        shifted[np.flatnonzero(RIM)[:-8]] += 0.15
+        tracker.update(shifted)
+        assert tracker.estimate == pytest.approx(gain * 0.004)
+        shifted[np.flatnonzero(RIM)[-1]] = np.nan
+        tracker.update(shifted - 0.003 / RAYS[:, 0])
+        assert tracker.estimate == pytest.approx(gain * 0.004)
+
+
+def test_absolute_gate_can_revoke_trust():
+    from types import SimpleNamespace
+
+    from demo.contact.depth import FOOTPRINT, RAYS
+    from demo.transfer.motion import GuardedRim
+
+    gate = GuardedRim()
+    ref = np.full(len(RAYS), 0.002)
+    pairs = SimpleNamespace(matches=6, crossings=4, fit=lambda _: np.zeros(len(RAYS)))
+    gate.absolute = SimpleNamespace(
+        surface=SimpleNamespace(reference=ref), pairs=pairs, update=lambda _: None, estimate=0.003
+    )
+    obs = SimpleNamespace(depth=np.full(len(ref), 0.51))
+    gate.update(obs)
+    assert gate.trusted and gate.estimate == 0.003
+    pairs.matches = 5
+    gate.update(obs)
+    assert not gate.trusted and gate.estimate == 0.0
+    pairs.matches = 6
+    ref[FOOTPRINT] = 0.010
+    gate.update(obs)
+    assert not gate.trusted
+    ref[FOOTPRINT] = np.linspace(-0.005, 0.005, FOOTPRINT.sum())
+    gate.update(obs)
+    assert not gate.trusted
+    ref[:] = np.nan
+    ref[np.flatnonzero(FOOTPRINT)[:31]] = 0.0
+    gate.update(obs)
+    assert not gate.trusted and gate.used == 1
