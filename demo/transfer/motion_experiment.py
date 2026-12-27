@@ -20,7 +20,7 @@ from demo.contact.trial import CLOCK, make_case, score, shared_ik
 
 from .estimate import ReferenceBank
 from .experiment import paired
-from .motion import GuardedRim, RelativeRim, SplitRim
+from .motion import GuardedRim, RelativeRim, SplitRim, SupportedRim
 from .replay import patches
 from .sources import scenes
 
@@ -95,6 +95,7 @@ def evaluate(job):
         "half_motion": "released",
         "guarded": "paired",
         "split": "paired",
+        "supported": "regularized",
         "bank_guarded": "paired",
         "bank": "released",
         "hybrid": "paired",
@@ -106,6 +107,8 @@ def evaluate(job):
         control.vision = GuardedRim()
     if arm == "split":
         control.vision = SplitRim()
+    if arm == "supported":
+        control.vision = SupportedRim()
     camera = Measurements(case, field, mode) if control.vision else None
     axial = np.empty(len(CLOCK))
     rows = run(

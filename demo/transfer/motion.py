@@ -86,3 +86,27 @@ class SplitRim(GuardedRim):
             return
         relative = surface.estimate - surface.anchor
         self.estimate = 0.5 * (self.absolute.estimate + other + relative)
+
+
+class SupportedRim(CalibratedRim):
+    """Admit regularized corrections only with tool crossings and coherent support."""
+
+    def __init__(self):
+        super().__init__("regularized")
+        self.used = 0
+
+    def update(self, observation):
+        super().update(observation)
+        candidate = self.estimate
+        self.estimate = 0.0
+        if self.surface.reference is None or self.pairs.matches < 6 or self.pairs.crossings < 4:
+            return
+        depth = self.surface.reference - self.pairs.fit("regularized") * RAYS[:, 0]
+        patch = depth[FOOTPRINT]
+        known = patch[np.isfinite(patch)]
+        if len(known) < 32:
+            return
+        near, center, far = np.percentile(known, [10, 50, 90])
+        if abs(center) <= 0.011 and far - near <= 0.008:
+            self.estimate = candidate
+            self.used += 1
