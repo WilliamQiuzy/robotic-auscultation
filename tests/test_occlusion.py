@@ -128,3 +128,32 @@ def test_closed_loop_estimate_uses_real_frames_before_contact():
     spring = execute(411002, "standard", field, "spring")
     assert not zero["locked"] and zero["visual_mm"] == 0.0
     assert zero["touch_ms"] == spring["touch_ms"]
+
+
+def test_translation_preserves_probe_coordinates_and_masks_unseen_borders():
+    from demo.occlusion.alignment import RANGE_TO_X, align
+
+    rng = np.random.default_rng(888)
+    image = rng.normal(0, 0.015, (17, 17))
+    before = image[1:12, 6:17].ravel() * RANGE_TO_X
+    now = image[3:14, 3:14].ravel() * RANGE_TO_X
+    tool = rng.normal(0, 0.020, 121)
+    r = Record(before, tool, 0.0, 0.0, 2.6)
+    result, estimated = align(now + 0.004, r)
+    assert estimated == (-2, 3)
+    assert result.tool is tool
+    keep = np.isfinite(result.surface_error)
+    assert keep.sum() == 72
+    np.testing.assert_allclose(result.surface_error[keep], now[keep])
+    same, estimated = align(before, r)
+    assert same is r and estimated == (0, 0)
+
+
+def test_flat_or_missing_pattern_cannot_establish_correspondence():
+    from demo.occlusion.alignment import align
+
+    flat = np.zeros(121)
+    missing = np.full(121, np.nan)
+    r = Record(flat, flat, 0.0, 0.0, 2.6)
+    assert align(flat, r) == (None, None)
+    assert align(missing, r) == (None, None)

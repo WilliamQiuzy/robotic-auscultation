@@ -9,6 +9,7 @@ from demo.contact.probe_trials import DELAY, Measurements, TrialController
 from demo.contact.simulate import HZ, run
 from demo.contact.trial import CLOCK, HANDOFF, make_case, score, shared_ik
 
+from .alignment import RegisteredGuidance
 from .observer import AXIS, Guidance, Observer
 
 
@@ -36,7 +37,10 @@ class CaptureLog:
     """Record predictions from the estimator. The control loop sees only estimate."""
 
     def __init__(self, mode, prior):
-        self.guidance = Guidance(mode, prior) if mode != "calibration" else None
+        if mode == "registered":
+            self.guidance = RegisteredGuidance(prior)
+        else:
+            self.guidance = Guidance(mode, prior) if mode != "calibration" else None
         self.obs = self.guidance.obs if self.guidance else Observer(calibrating=True)
         self.estimate = 0.0
         self.masks = []
@@ -136,8 +140,11 @@ def execute(seed, regime, field, mode, prior=None):
         record = log.obs.record
         outcome.update(ready=record is not None, exposure=record.exposure if record else None)
         return outcome, record
-    if mode == "matched":
+    if mode in ("matched", "registered"):
         guidance = log.guidance
+        if mode == "registered":
+            outcome["predicted"] = list(guidance.offset) if guidance.offset is not None else None
+            prior = guidance.prior
         outcome["mask"] = mask_metrics(log, camera)
         outcome["bias"] = bias_metrics(log, field, prior)
         ready = guidance.freeze is not None
