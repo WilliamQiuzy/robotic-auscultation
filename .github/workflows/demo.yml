@@ -18,6 +18,7 @@ jobs:
       - run: node --check docs/contact-study.js
       - run: node --check docs/probe-study.js
       - run: node --check docs/transfer-study.js
+      - run: node --check docs/occlusion-study.js
       - name: Check result accounting and video loading
         run: node --test demo_tests/matched-results.test.cjs demo_tests/blog-video.test.cjs
       - uses: actions/setup-python@v5

@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Through occlusion · Robotic Auscultation</title>
+  <meta name="description" content="Inspect individual probe approaches, per-ray matching, and the limits of reusing a previous contact calibration.">
+  <link rel="icon" href="assets/mark.svg">
+  <link rel="stylesheet" href="player.css">
+  <link rel="stylesheet" href="probe-study.css">
+  <link rel="stylesheet" href="occlusion-study.css">
+  <script defer src="occlusion-study.js"></script>
+</head>
+<body>
+<header>
+  <a class="brand" href="./">
+    <svg viewBox="0 0 44 34" aria-hidden="true"><path d="M3 18h4m5-9v16M19 3v28M26 9v16m7-12v8m7-5v2"/></svg>
+    Robotic Auscultation
+  </a>
+  <nav><a href="./">Simulator</a><a href="transfer-study.html">Depth transfer</a><a href="#results">Results ↓</a></nav>
+</header>
+<main>
+  <section class="top">
+    <div><p class="micro">Study 05 &nbsp; / &nbsp; Simulated contact</p>
+      <h1>One pixel, <br>two surfaces</h1></div>
+    <p>When the probe blocks the camera, a pixel that saw the target now sees the probe. A previous calibration touch helps us compare those two readings and guide the next approach.</p>
+  </section>
+  <p id="status" role="status">Loading the approach records…</p>
+  <div hidden id="content">
+    <section class="scope" aria-label="Ray matching replay">
+      <div class="instrument">
+        <div>
+          <div class="line"><span class="micro">11 × 11 rays</span><span id="time"></span></div>
+          <svg id="grid" viewBox="0 0 330 330" role="img" aria-label="Predicted target and probe samples. Outlined pixels are paired across surfaces."></svg>
+          <div class="swatches"><span><i></i>Excluded</span><span><i></i>Probe</span><span><i></i>Target</span><span><i></i>Paired</span></div>
+        </div>
+        <div class="detail">
+          <div class="line"><span class="micro">Visual correction &nbsp; / &nbsp; mm</span><span id="phase"></span></div>
+          <svg id="command" viewBox="0 0 546 212" role="img" aria-label="Visual contribution to the commanded approach with the current time marked"></svg>
+          <div class="readings">
+            <div><small>Paired rays</small><strong id="pairs"></strong></div>
+            <div><small>Correction</small><strong id="delta"></strong></div>
+            <div><small>Force</small><strong id="force"></strong></div>
+          </div>
+        </div>
+      </div>
+      <div class="scrub">
+        <button type="button" id="play">Play</button>
+        <input id="frame" aria-label="Observation delivered to controller" min="0" max="74" value="52" type="range">
+        <button type="button" id="freeze">Jump to lock</button>
+      </div>
+    </section>
+    <div class="pick">
+      <label>Replay<select id="site"></select></label>
+      <p id="case" aria-live="polite"></p>
+    </div>
+    <p class="explain">All 80 original cases are available. The grid shows predicted classes at 25 Hz, delivered 80 ms later. The outline marks rays with an initial reading, repeated probe observations and a prior record. Pairing stops at 2.16 s. The controller keeps tracking visible motion. Times refer to delivery.</p>
+
+    <section id="results">
+      <p class="micro">Paired results &nbsp; / &nbsp; Lower errors are better</p>
+      <h2>When does calibration help?</h2>
+      <p>Compare each method on the same 40 trajectories per source. S4 and S5 supply measured surface errors. S3 supplies probe errors. The motion and contact are simulated.</p>
+      <div class="choices">
+        <label>Camera data<select id="source"><option>S4</option><option>S5</option></select></label>
+        <label>Experiment<select id="group">
+          <option value="original">Original sites</option><option value="repeat">New trajectories</option>
+          <option value="new">New sites and motion</option><option value="drift">Shared sensor drift</option>
+          <option value="changed">Target changes alone</option>
+        </select></label>
+      </div>
+      <p id="description"></p>
+      <div class="numbers" id="numbers"></div>
+      <div class="slope">
+        <div class="caption"><span>First-touch error by scene · ms</span><span id="wins"></span></div>
+        <svg id="plot" viewBox="0 0 710 274" role="img" aria-label="Spring and matched timing errors for each scene index"></svg>
+        <div class="key"><span>Spring</span><span>Matched</span></div>
+      </div>
+      <p id="effect" aria-live="polite"></p>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Controller</th><th>Timing MAE · ms</th><th>Force MAE · N</th><th>Peak p95 · N</th><th>Hold losses</th></tr></thead>
+        <tbody id="comparison"></tbody>
+      </table></div>
+      <p id="stored"></p>
+      <div class="steps">
+        <div><strong>First visit</strong><p>Relative motion and the sinusoid fit use the current stream alone. A constant target offset is ambiguous before contact.</p></div>
+        <div><strong>Stored correction</strong><p>An earlier spring visit supplies a target error map. This control omits the current per-ray probe correction.</p></div>
+        <div><strong>Matched correction</strong><p>Keep the earlier target-minus-probe difference. Measure the probe error again on the same rays and add the two.</p></div>
+      </div>
+    </section>
+    <section id="registration">
+      <p class="micro">Registration test &nbsp; / &nbsp; 49 candidate translations</p>
+      <h2>When the target map moves</h2>
+      <p>The calibration target’s error pattern can move between visits. We compare neighboring depth differences in the first nine frames, then shift only the target map. The probe stays in camera coordinates.</p>
+      <div class="choices">
+        <label>Sites<select id="regions"><option value="new">New sites</option><option value="original">Original sites</option></select></label>
+      </div>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Target displacement</th><th>Spring</th><th>Fixed pixels</th><th>Registered</th><th>Shift recovered</th></tr></thead>
+        <tbody id="alignment"></tbody>
+      </table></div>
+      <p id="diagonal"></p>
+      <p class="fine">First-touch MAE in ms. The diagonal test adds common drift and pixel-level noise on the target, with fresh motion. The shifted pattern comes from the same image. This tests correspondence under controlled shifts.</p>
+    </section>
+    <section class="end">
+      <p class="micro">Evidence boundary</p>
+      <h2>A calibration has a cost</h2>
+      <p>Each site needs an extra spring approach. The paired method assumes a repeatable difference between target and probe errors. Switch to <button id="failure" type="button">Target changes alone</button> to see what breaks. These records contain no physical probe recordings or patient data.</p>
+      <div class="links">
+        <a href="https://github.com/WilliamQiuzy/robotic-auscultation/blob/main/docs/OCCLUSION_STUDY.md">Report and reproduction ↗</a>
+        <a href="data/occlusion/results.json" download>Trials ↓</a><a href="data/occlusion/trace.json" download>Frame records ↓</a><a href="data/occlusion/alignment.json" download>Registration ↓</a>
+        <a href="https://lttm.dei.unipd.it/paper_data/MPI_DA_CNN/">S3 and S5 · Agresti et al. ↗</a>
+        <a href="https://lttm.dei.unipd.it/paper_data/MPI_CNN/">S4 · Agresti and Zanuttigh ↗</a>
+      </div>
+    </section>
+  </div>
+</main>
+</body>
+</html>

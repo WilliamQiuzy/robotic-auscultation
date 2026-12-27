@@ -1,0 +1,36 @@
+#grid{height:clamp(246px,24vw,337px);margin:9px 0}
+.scope svg{cursor:default;touch-action:auto}
+#command{height:auto}
+#phase{white-space:nowrap}
+#freeze{color:var(--mint);white-space:nowrap}
+.swatches span:first-child i{background:#4c6264}
+.swatches span:last-child i{border:1px solid #f7fbf8}
+.pick{display:flex;align-items:center;justify-content:space-between;gap:20px;margin-top:18px}
+.pick select{min-width:245px}
+#case{font-weight:600;color:var(--green)}
+.explain,#effect,#description,#results p#stored{font-size:15px;color:#42534e;margin:20px 0;max-width:83ch}
+#results,.end{border-top:1px solid var(--rule);margin-top:40px;padding:38px 0 0}
+#results>.choices{grid-template-columns:1fr 2fr;gap:28px;max-width:680px;margin:24px 0 16px}
+#results>.numbers{padding-bottom:30px}
+#results>.numbers strong{font-size:clamp(22px,2.4vw,34px)}
+.slope{background:#e6eee9;padding:22px 30px 16px;border-radius:14px}
+.slope .caption,.key{font-size:14px;font-weight:600}
+#plot{display:block;width:100%;max-height:375px;margin:10px auto}
+.key,.links{display:flex;align-items:center;gap:20px;flex-wrap:wrap}
+.key{justify-content:center}
+.key span:before{content:"";display:inline-block;width:10px;height:10px;margin-right:6px;border:2px solid var(--green);border-radius:50%;vertical-align:-1px}
+.key span+span:before{background:var(--green)}
+.steps{margin-top:30px;gap:32px;border:0;padding:0}
+.steps p{font-size:16px;margin-top:6px;color:#41514b}
+.end{padding-bottom:48px}
+.end a,#failure{color:var(--green)}
+#failure{text-decoration:underline;text-underline-offset:3px}
+.links{font-size:14px}
+@media(max-width:900px){.pick{align-items:start;flex-direction:column;gap:9px}.pick label{width:100%}.steps{gap:14px}.scope #grid{height:235px}}
+@media(max-width:640px){.top h1{font-size:43px}.slope{padding:15px 10px}.slope .caption,.key{font-size:12px}#results>.choices{grid-template-columns:1fr;gap:14px}.pick select{min-width:0}#plot{margin:12px 0}.scrub{gap:8px}.scope .micro{letter-spacing:.05em}}
+#registration{border-top:1px solid var(--rule);margin-top:36px;padding-top:32px}
+#registration>p:not(.micro){max-width:80ch;color:#35433e;font-size:17px}
+#registration #diagonal{font-weight:600;margin:24px 0 14px}
+#registration p.fine{font-size:14px}
+#registration .choices{grid-template-columns:minmax(210px,340px)}
+@media(max-width:640px){#command text{font-size:17px}}

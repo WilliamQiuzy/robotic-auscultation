@@ -10,11 +10,17 @@ Choose [**See occlusion**](https://williamqiuzy.github.io/robotic-auscultation/#
 
 **Force tracking in this simulation** · Over a 3.1 s hold with 2.5 mm surface motion and a 4 N target, the mean absolute force error was **0.08 N with feedback** and **0.70 N open loop**. The [paired runs](docs/CONTACT.md) use the same motion and body surface. This is a single synthetic contact study with no patient recording or clinical validation.
 
+### Can a previous touch help the next approach?
+
+[**Replay all 80 approaches**](https://williamqiuzy.github.io/robotic-auscultation/occlusion-study.html) · [Results and reproduction](docs/OCCLUSION_STUDY.md) · [Protocol](docs/OCCLUSION_PROTOCOL.md)
+
+With one earlier spring contact per site, the controller compares target and probe readings on the same camera rays. Vision changed the command before contact in **80 of 80** simulated approaches with measured camera errors. Mean absolute first-touch error fell from **150.46 to 43.59 ms** against spring feedback. Gains persisted on new trajectories and new image regions. A stored map alone did just as well under stable conditions. Measuring the probe again helped under shared camera drift. When only the target bias changed, the benefit disappeared.
+
 ### Does a depth correction transfer between surfaces?
 
 [**Explore the real camera measurements**](https://williamqiuzy.github.io/robotic-auscultation/transfer-study.html) · [Results and reproduction](docs/TRANSFER_STUDY.md) · [Protocol](docs/TRANSFER_PROTOCOL.md)
 
-A calibration sweep reduced mean absolute displacement error from **4.60 to 2.49 mm** across 21 held-out materials. A separate multi-frequency method reduced radial error from **36.17 to 17.54 mm** on eight held-out scenes. Both experiments use public sensor recordings. In simulated contact, the second method alone still left large timing errors. In the final evaluation, the controller rejected all 80 measured-error cases and matched spring feedback. It accepted visual corrections on 279 of 280 synthetic trajectories.
+A calibration sweep reduced mean absolute displacement error from **4.60 to 2.49 mm** across 21 held-out materials. A separate multi-frequency method reduced radial error from **36.17 to 17.54 mm** on eight held-out scenes. Both experiments use public sensor recordings. In simulated contact, the second method alone still left large timing errors. In that earlier evaluation, the controller rejected all 80 measured-error cases and matched spring feedback. It accepted visual corrections on 279 of 280 synthetic trajectories.
 
 ### Using the probe to calibrate the camera
 

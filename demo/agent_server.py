@@ -11,6 +11,9 @@ from .astra_supervisor import canonical, need
 
 PUBLIC = {'index.html', 'player.css', 'player.js', 'assets/mark.svg',
           'contact.css', 'contact.js', 'assets/architecture.svg',
+          'occlusion-study.html', 'occlusion-study.js', 'occlusion-study.css',
+          'data/occlusion/alignment.json',
+          'data/occlusion/results.json', 'data/occlusion/trace.json', 'data/occlusion/registration.json',
           'transfer-study.html', 'transfer-study.css', 'transfer-study.js',
           'data/transfer/evaluation.json', 'data/transfer/motion.json', 'data/transfer/split.json',
           'data/transfer/support.json',
