@@ -166,12 +166,50 @@ class TestTransferEvidence(unittest.TestCase):
     def test_two_anchor_challenge(self):
         data = read("split")
         self.assertEqual(len(data["trials"]), 2240)
-        summary = data["summary"]
         arms = ("spring", "released", "paired", "regularized", "guarded", "half_motion", "split")
         sizes = [("joint", 80), ("transfer", 80), ("variable", 80), ("uniform", 40), ("S4", 40)]
+        self.challenge(data, arms, sizes, 171000, "split")
+
+    def test_observation_support(self):
+        data = read("support")
+        self.assertEqual(len(data["trials"]), 2160)
+        arms = ("spring", "paired", "regularized", "guarded", "split", "supported")
+        sizes = [
+            ("joint", 80),
+            ("transfer", 80),
+            ("variable", 80),
+            ("uniform", 40),
+            ("S4", 40),
+            ("S5", 40),
+        ]
+        self.challenge(data, arms, sizes, 181000, "supported")
+        previous = [
+            r
+            for k in ("replay", "motion", "split")
+            for r in read(k)["trials"]
+            if r["row"] is not None and r["arm"] == "spring"
+        ]
+        for i in range(8):
+            taken = [(r["row"], r["col"]) for r in previous if r["scene"] == i]
+            self.assertEqual(len(taken), 20)
+            for arm in arms:
+                region = [
+                    (r["row"], r["col"])
+                    for r in data["trials"]
+                    if r["scene"] == i and r["arm"] == arm and r["group"] in ("S4", "S5")
+                ]
+                self.assertEqual(len(region), 10)
+                if arm == "spring":
+                    expected = region
+                self.assertEqual(region, expected)
+            for a, b in list(product(taken, region)) + list(combinations(region, 2)):
+                self.assertGreater(max(abs(a[0] - b[0]), abs(a[1] - b[1])), 10)
+
+    def challenge(self, data, arms, sizes, first_seed, candidate):
+        summary = data["summary"]
         gains, timing, force = {}, {}, {}
         for k, (group, n) in enumerate(sizes):
-            start = 171000 + 1000 * k
+            start = first_seed + 1000 * k
             rows = [r for r in data["trials"] if r["group"] == group]
             self.assertCountEqual(
                 [(r["seed"], r["arm"]) for r in rows], product(range(start, start + n), arms)
@@ -188,22 +226,33 @@ class TestTransferEvidence(unittest.TestCase):
                 clusters[a] = np.array(
                     [
                         np.mean([abs(r["touch_ms"]) for r in cases if r["scene"] == i])
-                        for i in range(8 if group == "S4" else n)
+                        for i in range(8 if group in ("S4", "S5") else n)
                     ]
                 )
                 np.testing.assert_allclose(clusters[a], reported["scene_ms"])
             gains[group] = self.interval(
-                clusters["guarded"] - clusters["split"], summary[group]["effects"]["guarded"]
+                clusters["guarded"] - clusters[candidate], summary[group]["effects"]["guarded"]
             )
         criteria = {
             "transfer": gains["transfer"]
-            and timing["transfer", "guarded"] - timing["transfer", "split"] >= 20,
+            and timing["transfer", "guarded"] - timing["transfer", candidate] >= 20,
             "variable": gains["variable"],
-            "joint": timing["joint", "split"] <= timing["joint", "paired"] + 15,
-            "S4": timing["S4", "split"] <= timing["S4", "spring"] + 10,
+            "joint": timing["joint", candidate] <= timing["joint", "paired"] + 15,
+            "S4": timing["S4", candidate] <= timing["S4", "spring"] + 10,
             "waveform": all(
-                force[k, "split"] <= force[k, "guarded"] + 0.005 for k, _ in sizes if k != "uniform"
+                force[k, candidate] <= force[k, "guarded"] + 0.005
+                for k, _ in sizes
+                if k != "uniform" or candidate == "supported"
             ),
         }
+        if candidate == "supported":
+            criteria.update(
+                uniform=timing["uniform", candidate] <= timing["uniform", "paired"] + 15,
+                S5=timing["S5", candidate] <= timing["S5", "spring"] + 10,
+                regularized=all(
+                    timing[k, candidate] <= timing[k, "regularized"] + 10
+                    for k in ("joint", "transfer", "variable", "uniform")
+                ),
+            )
         self.assertEqual(criteria, summary["criteria"])
         self.assertEqual(all(criteria.values()), summary["passed"])

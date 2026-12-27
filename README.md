@@ -10,6 +10,12 @@ Choose [**See occlusion**](https://williamqiuzy.github.io/robotic-auscultation/#
 
 **Force tracking in this simulation** · Over a 3.1 s hold with 2.5 mm surface motion and a 4 N target, the mean absolute force error was **0.08 N with feedback** and **0.70 N open loop**. The [paired runs](docs/CONTACT.md) use the same motion and body surface. This is a single synthetic contact study with no patient recording or clinical validation.
 
+### Does a depth correction transfer between surfaces?
+
+[**Explore the real camera measurements**](https://williamqiuzy.github.io/robotic-auscultation/transfer-study.html) · [Results and reproduction](docs/TRANSFER_STUDY.md) · [Protocol](docs/TRANSFER_PROTOCOL.md)
+
+A calibration sweep reduced mean absolute displacement error from **4.60 to 2.49 mm** across 21 held-out materials. A separate multi-frequency method reduced radial error from **36.17 to 17.54 mm** on eight held-out scenes. Both experiments use public sensor recordings. In simulated contact, the second method alone still left large timing errors. In the final evaluation, the controller rejected all 80 measured-error cases and matched spring feedback. It accepted visual corrections on 279 of 280 synthetic trajectories.
+
 ### Using the probe to calibrate the camera
 
 [**Follow one pixel through occlusion**](https://williamqiuzy.github.io/robotic-auscultation/probe-study.html) · [Method and counterexamples](docs/PROBE_STUDY.md) · [Experiment protocol](docs/PROBE_PROTOCOL.md)

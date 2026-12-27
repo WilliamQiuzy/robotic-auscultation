@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>When depth corrections travel · Robotic Auscultation</title>
+  <meta name="description" content="Inspect real time-of-flight measurements, then see what happens when their errors enter a simulated contact controller.">
+  <link rel="icon" href="assets/mark.svg">
+  <link rel="stylesheet" href="player.css">
+  <link rel="stylesheet" href="probe-study.css">
+  <link rel="stylesheet" href="transfer-study.css">
+  <script defer src="transfer-study.js"></script>
+</head>
+<body>
+<header>
+  <a class="brand" href="./">
+    <svg viewBox="0 0 44 34" aria-hidden="true"><path d="M3 18h4m5-9v16M19 3v28M26 9v16m7-12v8m7-5v2"/></svg>
+    Robotic Auscultation
+  </a>
+  <nav><a href="./">Simulator</a><a href="probe-study.html">Probe calibration</a><a href="#control">Control ↓</a></nav>
+</header>
+<main>
+  <section class="top">
+    <div><p class="micro">Study 04 &nbsp; / &nbsp; Real ToF measurements</p>
+      <h1>Can a correction <br>travel between <br>surfaces?</h1></div>
+    <p>A camera sees fabric, then the approaching stethoscope. Would a depth correction from one surface work on the other? We tested the assumption on two public camera datasets and replayed measured errors in simulation.</p>
+  </section>
+  <p id="status" role="status">Loading the measurements…</p>
+  <div hidden id="content">
+    <section class="block" id="stage">
+      <p class="micro">01 &nbsp; / &nbsp; Kinect · Translation stage</p>
+      <h2>Match the distance first</h2>
+      <p>The calibration sweep uses aluminum. Pick a target and move the reference closer to the camera. A lookup can use the full sweep to find a correction by measured range.</p>
+      <div class="choices">
+        <label>Target<select id="material"><option value="all">All 21 held-out materials</option></select></label>
+        <label>Reference separation<select id="gap"><option value="0">0 mm</option><option value="50" selected>50 mm</option><option value="100">100 mm</option></select></label>
+        <label>Modulation<select id="frequency"><option>80 MHz</option><option>16 MHz</option><option>120 MHz</option></select></label>
+      </div>
+      <figure class="panel">
+        <figcaption>Mean absolute displacement error · mm</figcaption>
+        <svg id="stageBars" role="img" aria-label="Displacement error for four correction methods"></svg>
+        <p id="stageNote" aria-live="polite"></p>
+      </figure>
+      <div class="caption">Relative to the 900 mm reading in each sweep. Lower is better. The 100 mm setting has fewer valid positions.</div>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Nominal range</th><th>Raw</th><th>Full</th><th>Half</th><th>Lookup</th><th>Pairs</th></tr></thead>
+        <tbody id="bands"></tbody>
+      </table></div>
+      <p class="fine" id="orientation"></p>
+      <a href="https://k-tanaka.me/projects/material-tof.html">Kinect measurements · Tanaka et al. ↗</a>
+    </section>
+    <section class="block" id="range">
+      <p class="micro">02 &nbsp; / &nbsp; SoftKinetic · Active stereo reference</p>
+      <h2>One pixel, a different scene</h2>
+      <p>Eight calibration scenes provide known errors. For a new image we compare range, return amplitude and differences between frequency channels. We combine matches at the same pixel with similar returns elsewhere in the image bank.</p>
+      <div class="choices">
+        <label>Test set<select id="source"><option value="S5">S5 · Primary</option><option value="S4">S4 · Sensitivity</option></select></label>
+        <label>Breakdown<select id="split"><option value="scenes">By scene</option><option value="angles">By estimated angle</option><option value="ranges">By range</option></select></label>
+        <label id="focalLabel" hidden>Assumed focal length<select id="focal"><option>256</option><option selected>320</option><option>384</option></select></label>
+      </div>
+      <div class="numbers" id="overall"></div>
+      <figure class="panel pale">
+        <figcaption>Mean absolute radial error · mm</figcaption>
+        <svg id="sceneBars" role="img" aria-label="Paired mean absolute range errors for raw and corrected readings"></svg>
+        <div class="legend-row"><span>Raw 60 MHz</span><span>Combined</span></div>
+      </figure>
+      <p id="detail" class="fine"></p>
+      <a href="https://lttm.dei.unipd.it/paper_data/MPI_DA_CNN/">S3 and S5 · Agresti et al. ↗</a> &nbsp; <a href="https://lttm.dei.unipd.it/paper_data/MPI_CNN/">S4 · Agresti and Zanuttigh ↗</a>
+    </section>
+    <section class="block" id="control">
+      <p class="micro">03 &nbsp; / &nbsp; Measured errors · Simulated contact</p>
+      <h2>When to ignore absolute depth</h2>
+      <p>The first simulation combined the camera correction with probe calibration. The controller still approached its travel limit in 26 of 40 cases. A second experiment tested a fallback that tracks relative surface motion while checking whether the probe estimate is usable.</p>
+      <div class="choices">
+        <label>Condition<select id="cohort"><option value="measured">New error patches</option><option value="joint">Synthetic · shared bias</option><option value="transfer">Synthetic · different biases</option></select></label>
+      </div>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Controller</th><th>Timing MAE<br>ms</th><th>Force MAE<br>N</th><th>Near limit<br>cases</th></tr></thead>
+        <tbody id="controllers"></tbody>
+      </table></div>
+      <p id="decision" class="fine"></p>
+      <p>Replay uses additive errors from existing images. It provides no physical contact or clinical evidence. The first two studies use real sensor readings of materials and objects.</p>
+      </section>
+    <section class="block" id="anchors">
+      <p class="micro">04 &nbsp; / &nbsp; Simulated contact · 320 new trajectories</p>
+      <h2>Two possible contact positions</h2>
+      <p>What if the probe and the target share the spatial pattern of depth errors, but disagree by a constant? Keep the common offset in one estimate and remove it in another. Use their midpoint only if both surface estimates look plausible. Otherwise use relative motion.</p>
+      <div class="choices">
+        <label>Bias condition<select id="challenge">
+          <option value="transfer">Different by ±3 mm</option>
+          <option value="variable">Difference from −5 to 5 mm</option>
+          <option value="joint">Shared spatial pattern</option>
+          <option value="S4">S4 camera errors</option>
+          <option value="uniform">Shared uniform offset</option>
+        </select></label>
+      </div>
+      <figure class="panel">
+        <figcaption>First-touch timing error · mean absolute ms</figcaption>
+        <svg id="anchorBars" role="img" aria-label="Timing comparison across seven controllers"></svg>
+        <p id="anchorNote" aria-live="polite"></p>
+      </figure>
+      <p id="contrast" class="fine"></p>
+    </section>
+    <section class="block" id="support">
+      <p class="micro">05 &nbsp; / &nbsp; Final simulation · 360 new trajectories</p>
+      <h2>When does the probe help?</h2>
+      <p>The regularized estimator beat the midpoint on both differential tests. We now let it guide the controller only when enough rays see the probe and the corrected surface fits within the approach limits. The spring loop remains active throughout.</p>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Bias condition</th><th>Spring</th><th>Regularized</th><th>Supported</th><th>Accepted</th></tr></thead>
+        <tbody id="supportRows"></tbody>
+      </table></div>
+      <p class="fine">Mean absolute first-touch error in ms. Accepted counts cases with at least one visual update passing all checks. The last two rows use new patches from existing images. All rows simulate the contact itself.</p>
+      <p id="verdict"></p>
+      <div class="links"><a href="https://github.com/WilliamQiuzy/robotic-auscultation/blob/main/docs/TRANSFER_STUDY.md">Methods and limitations ↗</a><a href="data/transfer/evaluation.json" download>Camera results ↓</a><a href="data/transfer/motion.json" download>Controller results ↓</a><a href="data/transfer/split.json" download>Two-anchor results ↓</a><a href="data/transfer/support.json" download>Final results ↓</a></div>
+    </section>
+  </div>
+</main>
+</body>
+</html>

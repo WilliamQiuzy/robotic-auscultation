@@ -148,3 +148,33 @@ def test_split_checks_both_endpoints_before_using_midpoint():
     ref[:] = 0.011
     gate.update(obs)
     assert not gate.trusted and gate.used == 1 and gate.estimate == 0
+
+
+def test_supported_returns_to_zero_on_insufficient_evidence(monkeypatch):
+    from demo.contact.depth import FOOTPRINT, RAYS
+    from demo.contact.ray_calibration import CalibratedRim
+    from demo.transfer.motion import SupportedRim
+
+    def predictor(camera, candidate):
+        camera.estimate = candidate
+
+    monkeypatch.setattr(CalibratedRim, "update", predictor)
+    gate = SupportedRim()
+    gate.pairs.matches, gate.pairs.crossings = 6, 4
+    monkeypatch.setattr(gate.pairs, "fit", lambda _: np.zeros(len(RAYS)))
+    gate.update(0.002)
+    assert gate.estimate == 0.0
+    patch = np.full(len(RAYS), 0.003)
+    gate.surface.reference = patch
+    gate.update(0.002)
+    assert gate.estimate == 0.002
+    gate.pairs.crossings = 3
+    gate.update(0.002)
+    assert gate.estimate == 0
+    gate.pairs.crossings = 4
+    patch[:] = 0.0111
+    gate.update(0.003)
+    assert gate.estimate == 0
+    patch[FOOTPRINT] = np.linspace(-0.006, 0.006, FOOTPRINT.sum())
+    gate.update(0.003)
+    assert gate.estimate == 0 and gate.used == 1
