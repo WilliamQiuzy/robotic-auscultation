@@ -49,12 +49,40 @@ class GuardedRim:
         pairs = self.absolute.pairs
         if ref is None or pairs.matches < 6 or pairs.crossings < 4:
             return
-        corrected = (ref - pairs.fit("paired") * RAYS[:, 0])[FOOTPRINT]
-        known = corrected[np.isfinite(corrected)]
-        if len(known) < 32:
-            return
-        near, far = np.percentile(known, [10, 90])
-        if far - near <= 0.005 and abs(near) <= 0.009:
+        corrected = ref - pairs.fit("paired") * RAYS[:, 0]
+        if plausible_anchor(corrected) is not None:
             self.trusted = True
             self.used += 1
             self.estimate = self.absolute.estimate
+
+
+def plausible_anchor(reference):
+    """Check the visible support and spread of one candidate contact patch."""
+    known = reference[FOOTPRINT]
+    known = known[np.isfinite(known)]
+    if len(known) < 32:
+        return None
+    near, far = np.percentile(known, [10, 90])
+    if far - near > 0.005 or abs(near) > 0.009:
+        return None
+    return float(near)
+
+
+class SplitRim(GuardedRim):
+    """Require plausible anchors at both ends of an unknown common transfer fraction."""
+
+    def update(self, observation):
+        super().update(observation)
+        if not self.trusted:
+            return
+        surface, pairs = self.absolute.surface, self.absolute.pairs
+        # Keep the spatial differences, but remove the uniform component.
+        bias = pairs.fit("centered")
+        other = plausible_anchor(surface.reference - bias * RAYS[:, 0])
+        if other is None:
+            self.trusted = False
+            self.used -= 1
+            self.estimate = self.motion.estimate
+            return
+        relative = surface.estimate - surface.anchor
+        self.estimate = 0.5 * (self.absolute.estimate + other + relative)

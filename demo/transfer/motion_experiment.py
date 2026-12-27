@@ -20,7 +20,7 @@ from demo.contact.trial import CLOCK, make_case, score, shared_ik
 
 from .estimate import ReferenceBank
 from .experiment import paired
-from .motion import GuardedRim, RelativeRim
+from .motion import GuardedRim, RelativeRim, SplitRim
 from .replay import patches
 from .sources import scenes
 
@@ -29,9 +29,9 @@ EXTRA = ("bank", "hybrid", "bank_guarded")
 COHORTS = ("measured", "joint", "transfer")
 
 
-def fields_for(folder, pilot):
+def fields_for(folder, pilot, source="S5"):
     calibration = scenes(folder, "S3")
-    for i, (tool, scene) in enumerate(zip(calibration, scenes(folder, "S5"), strict=True)):
+    for i, (tool, scene) in enumerate(zip(calibration, scenes(folder, source), strict=True)):
         bank = ReferenceBank(calibration[:i] + calibration[i + 1 :])
         predictions = [bank.predict(s.depth, s.amplitude)["combined"] for s in (scene, tool)]
         errors = [s.depth[2] - s.reference for s in (scene, tool)]
@@ -94,6 +94,7 @@ def evaluate(job):
         "full_motion": "released",
         "half_motion": "released",
         "guarded": "paired",
+        "split": "paired",
         "bank_guarded": "paired",
         "bank": "released",
         "hybrid": "paired",
@@ -103,6 +104,8 @@ def evaluate(job):
         control.vision = RelativeRim(1.0 if arm == "full_motion" else 0.5)
     if arm in ("guarded", "bank_guarded"):
         control.vision = GuardedRim()
+    if arm == "split":
+        control.vision = SplitRim()
     camera = Measurements(case, field, mode) if control.vision else None
     axial = np.empty(len(CLOCK))
     rows = run(

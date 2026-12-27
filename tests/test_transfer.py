@@ -127,3 +127,24 @@ def test_absolute_gate_can_revoke_trust():
     ref[np.flatnonzero(FOOTPRINT)[:31]] = 0.0
     gate.update(obs)
     assert not gate.trusted and gate.used == 1
+
+
+def test_split_checks_both_endpoints_before_using_midpoint():
+    from types import SimpleNamespace
+
+    from demo.contact.depth import RAYS
+    from demo.transfer.motion import SplitRim
+
+    gate = SplitRim()
+    ref = np.full(len(RAYS), 0.006)
+    bias = {"paired": 0.004 / RAYS[:, 0], "centered": np.zeros(len(RAYS))}
+    pairs = SimpleNamespace(matches=8, crossings=5, fit=bias.get)
+    surface = SimpleNamespace(reference=ref, anchor=0.006, estimate=0.007)
+    gate.absolute = SimpleNamespace(surface=surface, pairs=pairs, update=lambda _: None, estimate=0.003)
+    obs = SimpleNamespace(depth=np.full(len(ref), 0.5))
+    gate.update(obs)
+    assert gate.trusted and gate.used == 1
+    assert gate.estimate == pytest.approx(0.005)
+    ref[:] = 0.011
+    gate.update(obs)
+    assert not gate.trusted and gate.used == 1 and gate.estimate == 0
