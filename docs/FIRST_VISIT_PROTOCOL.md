@@ -1,0 +1,11 @@
+# Can the first approach estimate contact without a previous touch?
+
+The earlier [paired study](OCCLUSION_STUDY.md) used a separate spring contact at each site. In the fixed-camera model, a target measurement can be written as range plus an unknown ray-specific offset. An unknown absolute displacement and a uniform offset along the measurement direction can cancel. A second observation of the probe measures the probe's offset. It does not determine the target's offset. No claim of recovering arbitrary target bias from the original measurements alone is planned.
+
+## Information and cost
+
+Keep the earlier controller, approach command, contact model, actuator limits, masks, timing, measured ToF errors and paired spring outcomes. Compare the existing depth and encoder stream alone with a **proposed additional optical channel** on the same camera. During the approach a calibrated light plane sweeps across the surface. Later, a stripe near the visible rim provides a displacement reference. Forward-render intensity, include noise, occlusion and miscalibration, and infer geometry only from pixels and rig calibration. Charge this method for the projector, its calibration, and the image stream. No new physical measurement is implied. No additional touch, stop, history map, surface labels, reference depth, force trace, seed or simulator state may reach the proposed estimator. Use future outcomes only for scoring.
+
+## Analysis
+
+Use the original 80 as development data. Preserve both previous cohorts and the original target-only and common drift experiments. Reserve fresh trajectories at previously unused sites for evaluation, including independent target bias, a change during approach and a larger calibration error. Compare paired timing, force, holds, coverage and failures. For the baseline with history, give it the independent visitation record it normally has even though that is unavailable on a first visit. Count every fallback. Distinguish an inserted simulated optical observation from measured depth data. Use one fixed candidate across conditions. Freeze thresholds, confirmation schedule and decisions before observing those outcomes. Report limitations even if the useful range is narrower than expected.
