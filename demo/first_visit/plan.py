@@ -33,6 +33,11 @@ BLIND = {
 }
 
 
+FOLLOWUP = {
+    name: ("spring", "stored", "matched", "guarded") for name in (*PRIMARY, "outage")
+}
+
+
 def archive():
     data = json.loads((DATA / "occlusion/results.json").read_text())["records"]
     return {(v["source"], v["scene"], v["site"], v["fresh"]): v for v in data}
@@ -57,8 +62,13 @@ def occupied():
     return used
 
 
-def confirmation(folder):
+def confirmation(folder, *, followup=False):
     old = occupied()
+    if followup:
+        for v in json.loads((DATA / "first-visit/confirmation.json").read_text())[
+            "records"
+        ]:
+            old[v["scene"]].add((v["row"], v["col"]))
     scans = {k: scenes(folder, k) for k in ("S3", *SOURCES)}
     for i, tool in enumerate(scans["S3"]):
         allowed = valid(tool)
@@ -74,14 +84,14 @@ def confirmation(folder):
                     / (1000 * LENGTHS)
                     for v in (target, tool)
                 ]
-                seed = 911000 + nr * 1000 + i * 5 + j
+                seed = (921000 if followup else 911000) + nr * 1000 + i * 5 + j
                 field = Condition(a, condition("joint", seed).radius, b - a, False)
                 yield Site(source, i, j, y, x, seed, seed + 310000, field, True)
 
 
 def jobs(folder, stage):
-    if stage == "confirmation":
-        for s in confirmation(folder):
+    if stage in ("confirmation", "followup"):
+        for s in confirmation(folder, followup=stage == "followup"):
             yield s, stage, None
     else:
         prior = archive()

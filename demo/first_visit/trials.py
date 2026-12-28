@@ -10,7 +10,8 @@ from demo.occlusion.observer import AXIS, Guidance
 from demo.occlusion.trials import execute
 
 from .control import FirstVisit
-from .plan import BLIND, OLD, inputs
+from .guard import GuardedController
+from .plan import BLIND, FOLLOWUP, OLD, inputs
 from .rig import CAP
 from .sensor import StripeCamera
 
@@ -29,14 +30,18 @@ def simulate(
     window=(1000, 1800),
 ):
     case = make_case(seed, regime)
-    control = TrialController("paired")
+    control = GuardedController() if mode == "guarded" else TrialController("paired")
     legacy = mode in ("stored", "matched", "phase")
     if legacy:
         guide = Guidance(mode, prior)
     else:
         if prior is not None:
             raise ValueError("First-visit methods cannot use a previous touch")
-        guide = FirstVisit("live" if mode == "dark" else mode)
+        guide = (
+            control.vision
+            if mode == "guarded"
+            else FirstVisit("live" if mode == "dark" else mode)
+        )
     control.vision = guide
     camera = StripeCamera(
         case,
@@ -68,6 +73,8 @@ def simulate(
         visual_mm=1000
         * float(np.max(abs(control.trace[: min(touch, HANDOFF), 0]), initial=0)),
     )
+    if mode == "guarded":
+        result["handoff_ms"] = control.handoff
     if not legacy:
         times = np.arange(len(guide.shifts)) * PERIOD + CAP.stop * PERIOD
         usable = times + DELAY < min(2300, touch)
@@ -119,8 +126,8 @@ def simulate(
 
 def run_site(job):
     site, stage, old = job
-    if stage == "confirmation":
-        groups = BLIND
+    if stage in ("confirmation", "followup"):
+        groups = BLIND if stage == "confirmation" else FOLLOWUP
     else:
         groups = {name: OLD[name] for name in old["groups"]}
     # Only the old controls get an independent spring visit.

@@ -9,7 +9,7 @@ import numpy as np
 
 from demo.occlusion.experiment import metrics
 
-from .plan import BLIND, OLD, PRIMARY, SOURCES, archive, jobs, occupied
+from .plan import BLIND, DATA, FOLLOWUP, OLD, PRIMARY, SOURCES, archive, jobs, occupied
 from .trials import run_site
 
 FAMILY = 2 * len(SOURCES) * len(PRIMARY)
@@ -17,8 +17,8 @@ TAIL = 0.05 / (2 * FAMILY)
 
 
 def validate(stage, rows):
-    confirmation = stage == "confirmation"
-    if stage not in ("replay", "confirmation"):
+    confirmation = stage in ("confirmation", "followup")
+    if stage not in ("replay", "confirmation", "followup"):
         raise ValueError("Unknown stage")
     expected = {
         (src, i, j, old)
@@ -29,6 +29,11 @@ def validate(stage, rows):
     }
     historical = archive()
     used = occupied() if confirmation else None
+    if stage == "followup":
+        for v in json.loads((DATA / "first-visit/confirmation.json").read_text())[
+            "records"
+        ]:
+            used[v["scene"]].add((v["row"], v["col"]))
     for r in rows:
         s, i, j = r["source"], r["scene"], r["site"]
         groups = r["groups"]
@@ -37,14 +42,19 @@ def validate(stage, rows):
             raise ValueError("Duplicate or unexpected site")
         expected.remove(key)
         if confirmation:
-            seed = 911000 + 1000 * SOURCES.index(s) + i * 5 + j
+            seed = (
+                (921000 if stage == "followup" else 911000)
+                + 1000 * SOURCES.index(s)
+                + i * 5
+                + j
+            )
             y, x = r["row"], r["col"]
             if not (5 <= y < 234 and 5 <= x < 315) or any(
                 abs(a - y) <= 10 and abs(b - x) <= 10 for a, b in used[i]
             ):
                 raise ValueError("Invalid or reused confirmation region")
             used[i].add((y, x))
-            schedule = BLIND
+            schedule = BLIND if stage == "confirmation" else FOLLOWUP
         else:
             previous = historical[key]
             seed = previous["calibration"]["seed"] - 310000
@@ -103,6 +113,20 @@ def validate(stage, rows):
                         raise ValueError(
                             "Replay no longer matches the archived baseline"
                         )
+            if stage == "followup":
+                guard = arms["guarded"]
+                if not (0 < guard["handoff_ms"] <= 3050):
+                    raise ValueError("Invalid visual handoff")
+                if name == "outage" and (
+                    guard["visual_mm"] != 0
+                    or guard["ready"]
+                    or guard["rim_count"] != 0
+                    or any(
+                        guard[k] != arms["spring"][k]
+                        for k in ("touch_ms", "loss_ms", "mae_n", "axial_peak_n")
+                    )
+                ):
+                    raise ValueError("Unguarded outage")
             if "dark" in arms:
                 a, b = arms["dark"], arms["spring"]
                 if a["visual_mm"] != 0 or any(
@@ -116,16 +140,16 @@ def validate(stage, rows):
         raise ValueError("Missing cases")
 
 
-def comparison(rows, draws):
+def comparison(rows, draws, candidate="live"):
     by_arm = {k: [r[k] for r in rows] for k in rows[0]}
     scores = {k: metrics(a) for k, a in by_arm.items()}
-    live = by_arm["live"]
+    live = by_arm[candidate]
     times = {k: np.abs([r["touch_ms"] for r in a]) for k, a in by_arm.items()}
     contrasts = {}
     for k, v in times.items():
-        if k == "live":
+        if k == candidate:
             continue
-        gain = v - times["live"]
+        gain = v - times[candidate]
         scene = gain.reshape(8, 5).mean(axis=1)
         bounds = np.quantile(scene[draws].mean(axis=1), [TAIL, 1 - TAIL])
         contrasts[k] = {
@@ -158,7 +182,7 @@ def comparison(rows, draws):
         },
         "flagged": sum(r["changed"] for r in live),
     }
-    m = scores["live"]
+    m = scores[candidate]
     checks = {"active": active >= 36, "no_misses": m["misses"] == 0}
     for name in ("spring", "stored"):
         ref = scores[name]
@@ -183,14 +207,18 @@ def analyze(stage, rows):
     results = {}
     for source in SOURCES:
         groups = {}
-        for name in BLIND if stage == "confirmation" else OLD:
+        for name in {"replay": OLD, "confirmation": BLIND, "followup": FOLLOWUP}[stage]:
             batch = sorted(
                 [r for r in rows if r["source"] == source and name in r["groups"]],
                 key=lambda r: (r["scene"], r["site"]),
             )
-            groups[name] = comparison([r["groups"][name] for r in batch], draws)
+            groups[name] = comparison(
+                [r["groups"][name] for r in batch],
+                draws,
+                "guarded" if stage == "followup" else "live",
+            )
         results[source] = groups
-    if stage == "confirmation":
+    if stage in ("confirmation", "followup"):
         results["pass"] = all(
             all(results[s][g]["checks"].values()) for s in SOURCES for g in PRIMARY
         )
@@ -207,7 +235,7 @@ def write_results(stage, rows, path):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("stage", choices=("replay", "confirmation"))
+    parser.add_argument("stage", choices=("replay", "confirmation", "followup"))
     parser.add_argument("path", type=Path)
     parser.add_argument("--archives", type=Path)
     parser.add_argument("--workers", type=int, default=4)
