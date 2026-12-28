@@ -141,3 +141,44 @@ def test_future_perturbations_leave_the_prior_command_prefix_identical():
     ]
     # First nonzero perturbation at exposure 2120 reaches the controller at 2200.
     np.testing.assert_array_equal(traces[0][:2200], traces[1][:2200])
+
+
+def test_guard_holds_last_witnessed_estimate(monkeypatch):
+    from demo.first_visit.guard import GuardedController
+
+    c = GuardedController()
+
+    def observe(self, sample):
+        self.optical.append(sample)
+        self.first = 48
+        self.estimate = len(self.optical) * 0.001
+
+    monkeypatch.setattr(FirstVisit, "update", observe)
+    v = c.vision
+    for x in [np.nan, 1, np.nan, 1]:
+        v.update(x)
+        assert v.first is None and v.estimate == 0.0
+    v.update(1)
+    assert v.estimate == 0.005
+    for _ in range(6):
+        v.update(np.nan)
+    assert v.estimate == 0.006
+    c.step(2620, 0.0, 0.00010, None)
+    cmd = c.visual
+    assert cmd > 0
+    c.step(2621, 0.0, 0.00016, None)
+    c.step(2622, 0.001, 0.00001, None)
+    assert c.handoff == 2621 and c.visual == cmd
+    assert c.trace[2622, 1] > c.trace[2621, 1]
+
+
+def test_guard_cannot_read_prior_and_abstains_without_rim():
+    from demo.occlusion.trials import execute
+
+    field = Condition(np.full(121, 0.018), 0.033, np.full(121, -0.012), False)
+    with pytest.raises(ValueError, match="previous"):
+        simulate(82034, "shifted", field, "guarded", prior=object())
+    ref = execute(82034, "shifted", field, "spring")
+    v = simulate(82034, "shifted", field, "guarded", loss=True, ramp=-0.005)
+    assert not v["ready"] and not v["rim_count"] and v["cap"] >= 4
+    assert all(v[k] == ref[k] for k in ("touch_ms", "mae_n", "loss_ms", "axial_peak_n"))

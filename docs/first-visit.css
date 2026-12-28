@@ -1,0 +1,28 @@
+.scope svg{cursor:auto;touch-action:auto}
+.well{position:relative;margin:12px auto 19px;background:#0c1617}
+#image{position:static;object-fit:fill;display:block;width:100%;height:auto;aspect-ratio:54/37;image-rendering:pixelated}
+#missing{position:absolute;inset:48% 0 auto;text-align:center;color:#c8d6d1}
+.jumps,.links{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px}
+.links{justify-content:flex-start;gap:25px}
+.jumps button{font:inherit;color:#cee0da;padding:2px 0 5px;border-bottom:2px solid transparent}
+.jumps button[aria-pressed=true]{color:var(--mint);border-color:var(--mint)}
+#touch{color:var(--mint)}
+.detail{gap:10px;min-width:0}
+#trend{overflow:visible}
+#trace{display:inline-block;width:auto;margin-left:12px;max-width:100%;font-size:14px}
+.caption{margin:20px 0 12px}
+.fine,#results p#interval,#results p#context{font-size:15px;color:#41534d;max-width:88ch}
+#results .choices{grid-template-columns:1fr 2fr;max-width:700px}
+.numbers{border-top:none}
+.bars{display:grid;gap:13px;margin:8px 0 20px;background:#e7eee8;border-radius:12px;padding:26px 28px}
+.bar{display:grid;align-items:center;grid-template-columns:155px 1fr 85px;gap:15px;font-size:14px;font-weight:600}
+.bar span{display:block;height:10px;background:#849894}
+.bar.live{color:var(--green);font-weight:800}
+.bar.live span{background:var(--green)}
+.bar b{text-align:right;font-variant-numeric:tabular-nums}
+#interval{margin:20px 0}
+summary{cursor:pointer;font-weight:680;color:var(--green);margin:32px 0 16px}
+details .table-wrap{max-height:365px;margin-top:12px}
+details thead{position:sticky;top:0;background:var(--paper)}
+@media(max-width:900px){.sensor{max-width:450px;width:100%;justify-self:center}.caption{gap:14px}.choices{gap:12px}.detail{gap:16px}}
+@media(max-width:620px){#results .choices{grid-template-columns:1fr}.bars{padding:18px 10px}.bar{grid-template-columns:103px 1fr 64px;gap:8px;font-size:12px}.bar span{height:8px}.jumps{gap:4px}.jumps button{font-size:10px}#trace{margin:0;display:block;width:100%}.caption label{width:100%}#touch{white-space:nowrap}.scrub{gap:9px}.scope{padding:14px}.links{gap:16px}}

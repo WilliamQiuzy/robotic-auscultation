@@ -10,6 +10,12 @@ Choose [**See occlusion**](https://williamqiuzy.github.io/robotic-auscultation/#
 
 **Force tracking in this simulation** · Over a 3.1 s hold with 2.5 mm surface motion and a 4 N target, the mean absolute force error was **0.08 N with feedback** and **0.70 N open loop**. The [paired runs](docs/CONTACT.md) use the same motion and body surface. This is a single synthetic contact study with no patient recording or clinical validation.
 
+### Can the first approach work without a calibration touch?
+
+[**Watch the optical scan**](https://williamqiuzy.github.io/robotic-auscultation/first-visit.html) · [Results and reproduction](docs/FIRST_VISIT_STUDY.md) · [Protocol](docs/FIRST_VISIT_PROTOCOL.md)
+
+A simulated line projector measures the target and checks its angle against the moving probe. On 80 new simulated approaches with measured camera errors, first-touch timing MAE was **24.21 ms** with this reference, **51.95 ms** with a previous contact map and **152.26 ms** with spring feedback. As target bias changed during approach, the corresponding errors were **25.60**, **156.64** and **152.26 ms**. When rim images were unavailable throughout tracking the controller matched spring. The study includes the first version's failed peak-force check. The additional optics and robot contact have not been physically validated.
+
 ### Can a previous touch help the next approach?
 
 [**Replay all 80 approaches**](https://williamqiuzy.github.io/robotic-auscultation/occlusion-study.html) · [Results and reproduction](docs/OCCLUSION_STUDY.md) · [Protocol](docs/OCCLUSION_PROTOCOL.md)

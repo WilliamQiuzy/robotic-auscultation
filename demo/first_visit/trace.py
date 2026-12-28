@@ -13,7 +13,8 @@ from demo.contact.simulate import run
 from demo.contact.trial import CLOCK, HANDOFF, make_case, score, shared_ik
 
 from .control import FirstVisit
-from .plan import BLIND, confirmation, inputs
+from .guard import GuardedController, Witnessed
+from .plan import BLIND, FOLLOWUP, confirmation, inputs
 from .rig import CAP, COLUMNS, ROWS, SWEEP, program
 from .sensor import StripeCamera
 
@@ -22,7 +23,7 @@ def mm(value):
     return round(float(value) * 1000, 4) if np.isfinite(value) else None
 
 
-class Trace(FirstVisit):
+class FrameRecorder:
     def __init__(self):
         super().__init__()
         self.frames = []
@@ -57,12 +58,21 @@ class Trace(FirstVisit):
         )
 
 
+class Trace(FrameRecorder, FirstVisit):
+    pass
+
+
+class GuardedTrace(FrameRecorder, Witnessed):
+    pass
+
+
 def example(site, group, reference):
     seed, regime, field, settings = inputs(site, group)
     case = make_case(seed, regime)
     camera = StripeCamera(case, field, **settings)
-    control = TrialController("paired")
-    control.vision = log = Trace()
+    guarded = reference["arm"] == "guarded"
+    control = GuardedController() if guarded else TrialController("paired")
+    control.vision = log = GuardedTrace() if guarded else Trace()
     axial = np.empty(len(CLOCK))
     rows = run(
         feedback=False,
@@ -95,13 +105,17 @@ def example(site, group, reference):
 
 
 def export(folder, bundle):
-    rows = json.loads(bundle.read_text())["records"]
+    data = json.loads(bundle.read_text())
+    rows = data["records"]
+    followup = data["stage"] == "followup"
     lookup = {r["source"]: r for r in rows if r["scene"] == r["site"] == 0}
     records = []
-    for site in confirmation(folder):
+    for site in confirmation(folder, followup=followup):
         if site.scene == site.site == 0:
-            for group in BLIND:
-                live = lookup[site.source]["groups"][group]["live"]
+            for group in FOLLOWUP if followup else BLIND:
+                live = lookup[site.source]["groups"][group][
+                    "guarded" if followup else "live"
+                ]
                 records.append(example(site, group, live))
     return {
         "traces": records,

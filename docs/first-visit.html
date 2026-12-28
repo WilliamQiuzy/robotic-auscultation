@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>First contact · Robotic Auscultation</title>
+  <meta name="description" content="Inspect the light stripe, the moving probe and the estimated drift during a simulated first approach.">
+  <link rel="icon" href="assets/mark.svg">
+  <link rel="stylesheet" href="player.css">
+  <link rel="stylesheet" href="probe-study.css">
+  <link rel="stylesheet" href="first-visit.css">
+  <script defer src="first-visit.js"></script>
+</head>
+<body>
+<header>
+  <a class="brand" href="./">
+    <svg viewBox="0 0 44 34" aria-hidden="true"><path d="M3 18h4m5-9v16M19 3v28M26 9v16m7-12h9"/></svg>
+    Robotic Auscultation
+  </a>
+  <nav><a href="./">Simulator</a><a href="occlusion-study.html">Occlusion</a><a href="#results">Results ↓</a></nav>
+</header>
+<main>
+  <section class="top">
+    <div><p class="micro">Study 06 &nbsp; / &nbsp; Simulated optics</p>
+    <h1>Before the <br>first touch</h1></div>
+    <p>A projected stripe measures the surface. The moving probe checks the projection angle. Where the stripe remains visible, a second reading helps separate motion from a change in depth bias.</p>
+  </section>
+  <p id="status" role="status">Loading the recorded simulation…</p>
+  <div id="content" hidden>
+    <section aria-label="First approach replay" class="scope">
+      <div class="instrument">
+        <div class="sensor">
+          <div class="line"><span class="micro">Stripe camera &nbsp; / &nbsp; 8 bit</span><span id="phase"></span></div>
+          <div class="well"><canvas width="27" height="37" id="image" aria-label="Simulated intensity crop at the current exposure"></canvas><span id="missing" hidden></span></div>
+          <div class="jumps" aria-label="Jump to a phase">
+            <button data-k="7">01 &nbsp;Sweep</button><button data-k="35">02 &nbsp;Probe</button><button data-k="53">03 &nbsp;Rim</button>
+          </div>
+        </div>
+        <div class="detail">
+          <div class="line"><span class="micro">Displacement &nbsp; / &nbsp; mm</span><span id="clock"></span></div>
+          <svg viewBox="0 0 560 200" id="trend" role="img" aria-label="Time of flight and optical motion, and visual command relative to the nominal path"></svg>
+          <div class="swatches"><span><i></i>ToF</span><span><i></i>Stripe</span><span><i></i>Command</span></div>
+          <div class="readings">
+            <div><small>Bias change</small><strong id="bias"></strong></div>
+            <div><small>Command</small><strong id="cmd"></strong></div>
+            <div><small>Force</small><strong id="force"></strong></div>
+          </div>
+        </div>
+      </div>
+      <div class="scrub">
+        <button type="button" id="play">Play</button>
+        <input id="frame" aria-label="Delivered frame" min="0" max="74" value="53" type="range">
+        <button type="button" id="touch">First touch</button>
+      </div>
+    </section>
+    <div class="caption">
+      <label>Replay<select id="trace" aria-label="Example replay"></select></label>
+      <span id="when"></span>
+    </div>
+    <p class="fine">First site in each source. The simulated camera samples every other column. Each crop follows the commanded stripe. Frame times include the 80 ms delay. The plot shows a complete recorded approach. Gaps indicate unavailable estimates.</p>
+    <div class="steps">
+      <div><b>01 &nbsp; Surface</b><p>Thirteen stripe positions sample the surface at different heights. Fitting motion and curvature together prevents a moving patch from appearing tilted.</p></div>
+      <div><b>02 &nbsp; Probe</b><p>Eight exposures aim at the back of the probe. Its encoder pose supplies an angular reference without touching the target.</p></div>
+      <div><b>03 &nbsp; Motion</b><p>The stripe moves to the rim. Disagreement with time-of-flight depth can reveal a change in target bias. Try the rim outage to see the limit.</p></div>
+    </div>
+    <section id="results">
+      <p class="micro">Paired experiment &nbsp; / &nbsp; Lower error is better</p>
+      <h2>Which signal helps?</h2>
+      <p>Choose a source and a disturbance. Each comparison keeps the same 40 approaches. The stored map and paired probe methods have a separate earlier contact. Both live methods use a simulated projector. Guarded trials use new motion and new regions. The guarded controller accepts updates with three valid rim readings in five frames and hands over to the spring on compression.</p>
+      <div class="choices">
+        <label>Camera source<select id="source"><option>S4</option><option>S5</option></select></label>
+        <label>Evaluation<select id="condition"></select></label>
+      </div>
+      <p id="context"></p>
+      <div class="numbers" id="numbers"></div>
+      <div class="bars" id="bars" aria-label="Mean absolute first-touch errors by method"></div>
+      <p id="interval" aria-live="polite"></p>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Controller</th><th>Timing MAE · ms</th><th>Force MAE · N</th><th>Peak p95 · N</th><th>Hold loss · ms</th></tr></thead>
+        <tbody id="methods"></tbody>
+      </table></div>
+      <details>
+        <summary>All 40 trials, largest regressions against the map first</summary>
+        <p class="fine">Times are signed relative to 2.650 s. Negative times mean early contact. A positive gain means the absolute error decreased.</p>
+        <div class="table-wrap"><table>
+          <thead><tr><th>Seed</th><th>Spring · ms</th><th>Map · ms</th><th>Live · ms</th><th>Gain over map · ms</th></tr></thead>
+          <tbody id="cases"></tbody>
+        </table></div>
+      </details>
+    </section>
+    <section class="end">
+      <p class="micro">What was measured</p>
+      <h2>A proposed optical setup</h2>
+      <p>The ToF errors come from archived cameras. The added projector, its images, the motion and all contact forces are simulated. The system still requires a calibrated rig and a visible probe. A first visit has no previous target contact.</p>
+      <div class="links">
+        <a href="https://github.com/WilliamQiuzy/robotic-auscultation/blob/main/docs/FIRST_VISIT_STUDY.md">Method and limits ↗</a>
+        <a href="data/first-visit/followup.json" download>Guarded trials ↓</a><a href="data/first-visit/guarded-trace.json" download>Guarded frames ↓</a>
+        <a href="data/first-visit/confirmation.json" download>First round ↓</a><a href="data/first-visit/replay.json" download>Earlier sites ↓</a><a href="data/first-visit/trace.json" download>Crops and commands ↓</a>
+      </div>
+    </section>
+  </div>
+</main>
+</body>
+</html>

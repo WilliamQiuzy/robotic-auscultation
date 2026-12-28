@@ -9,17 +9,16 @@ from time import perf_counter_ns
 import numpy as np
 
 from demo.contact.depth import PERIOD
-from demo.contact.probe_trials import TrialController
 from demo.contact.simulate import run
 from demo.contact.trial import make_case, shared_ik
 
-from .control import FirstVisit
+from .guard import GuardedController, Witnessed
 from .plan import confirmation, inputs
 from .rig import CAP
 from .sensor import StripeCamera
 
 
-class Recorder(FirstVisit):
+class Recorder(Witnessed):
     def __init__(self):
         super().__init__()
         self.data = []
@@ -32,7 +31,7 @@ class Recorder(FirstVisit):
 def stream(site):
     seed, regime, field, options = inputs(site, "ramp")
     case = make_case(seed, regime)
-    control = TrialController("paired")
+    control = GuardedController()
     control.vision = rec = Recorder()
     run(
         feedback=False,
@@ -46,11 +45,13 @@ def stream(site):
 
 
 def benchmark(folder, repeats):
-    streams = [stream(s) for s in confirmation(folder) if s.scene == s.site == 0]
+    streams = [
+        stream(s) for s in confirmation(folder, followup=True) if s.scene == s.site == 0
+    ]
     stats = []
     for cycle in range(repeats + 1):
         for records in streams:
-            live = FirstVisit()
+            live = Witnessed()
             for packet, expected in records:
                 start = perf_counter_ns()
                 live.update(packet)

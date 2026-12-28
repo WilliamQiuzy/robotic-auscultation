@@ -18,6 +18,7 @@ class TestVisit(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.check = load("first-visit/confirmation")
+        cls.followup = load("first-visit/followup")
         cls.replay = load("first-visit/replay")
         cls.old = load("occlusion/results")["records"]
 
@@ -69,47 +70,81 @@ class TestVisit(unittest.TestCase):
             for v in load("transfer/" + key)["trials"]:
                 if v["arm"] == "spring" and v["row"] is not None:
                     occupied.update(patch(v["scene"], v["row"], v["col"]))
-        cases = self.check["records"]
-        self.assertEqual(len(cases), 80)
-        seeds = set()
-        for v in cases:
-            p = patch(v["scene"], v["row"], v["col"])
-            self.assertFalse(occupied & p)
-            occupied.update(p)
-            seed = 911000 + 1000 * (v["source"] == "S5") + 5 * v["scene"] + v["site"]
-            self.assertNotIn(seed, seeds)
-            seeds.add(seed)
-            self.assertEqual(v["prior"]["seed"], seed + 310000)
-            self.assertEqual(v["prior"]["visual_mm"], 0.0)
-            self.assertEqual(
-                set(v["groups"]),
-                {"clean", "constant", "early", "ramp", "mount", "late", "outage"},
-            )
-            for g in v["groups"].values():
-                self.assertEqual({item["seed"] for item in g.values()}, {seed})
-                self.assertEqual(g["spring"], v["groups"]["clean"]["spring"])
+        for data, base, extra in (
+            (self.check, 911000, {"mount", "late"}),
+            (self.followup, 921000, set()),
+        ):
+            cases = data["records"]
+            self.assertEqual(len(cases), 80)
+            seeds = set()
+            for v in cases:
+                p = patch(v["scene"], v["row"], v["col"])
+                self.assertFalse(occupied & p)
+                occupied.update(p)
+                seed = base + 1000 * (v["source"] == "S5") + 5 * v["scene"] + v["site"]
+                self.assertNotIn(seed, seeds)
+                seeds.add(seed)
+                self.assertEqual(v["prior"]["seed"], seed + 310000)
+                self.assertEqual(v["prior"]["visual_mm"], 0.0)
+                self.assertEqual(
+                    set(v["groups"]),
+                    {"clean", "constant", "early", "ramp", "outage"} | extra,
+                )
+                for g in v["groups"].values():
+                    self.assertEqual({item["seed"] for item in g.values()}, {seed})
+                    self.assertEqual(g["spring"], v["groups"]["clean"]["spring"])
 
     def test_timing_and_contact(self):
+        self.rescore(self.check, "live")
+        self.rescore(self.followup, "guarded")
+
+    def test_exploratory_rerun(self):
+        retry = load("first-visit/recheck")
+        self.assertEqual(len(retry), 80)
+        for old, new in zip(self.check["records"], retry, strict=True):
+            self.assertEqual(set(old["groups"]), set(new["groups"]))
+            for k in ("scene", "source", "site"):
+                self.assertEqual(old[k], new[k])
+            for group, guard in new["groups"].items():
+                spring = old["groups"][group]["spring"]
+                self.assertEqual(guard["seed"], spring["seed"])
+                self.assertEqual(guard["arm"], "guarded")
+                if group == "outage":
+                    self.assertEqual(guard["visual_mm"], 0)
+                    for k in ("touch_ms", "mae_n", "loss_ms", "axial_peak_n"):
+                        self.assertEqual(guard[k], spring[k])
+
+    def test_unwitnessed_fallback(self):
+        for r in self.followup["records"]:
+            arms = r["groups"]["outage"]
+            g = arms["guarded"]
+            self.assertEqual(g["rim_count"], 0)
+            self.assertEqual(g["visual_mm"], 0.0)
+            self.assertFalse(g["ready"])
+            for key in ("touch_ms", "mae_n", "axial_peak_n", "loss_ms"):
+                self.assertEqual(g[key], arms["spring"][key])
+
+    def rescore(self, data, candidate):
         passes = []
         for src in ("S4", "S5"):
             rows = sorted(
-                [r for r in self.check["records"] if r["source"] == src],
+                [r for r in data["records"] if r["source"] == src],
                 key=lambda r: (r["scene"], r["site"]),
             )
             self.assertEqual(
                 [(r["scene"], r["site"]) for r in rows],
                 [(i, j) for i in range(8) for j in range(5)],
             )
-            for name, s in self.check["summary"][src].items():
+            for name, s in data["summary"][src].items():
                 group = [r["groups"][name] for r in rows]
 
                 def values(arm, key, group=group):
                     return np.array([r[arm][key] for r in group])
 
                 active = sum(
-                    r["live"]["start_ms"] is not None
-                    and r["live"]["start_ms"] < 2650 + r["live"]["touch_ms"]
-                    and r["live"]["visual_mm"] >= 0.1
+                    r[candidate]["start_ms"] is not None
+                    and r[candidate]["start_ms"] < 2650 + r[candidate]["touch_ms"]
+                    and r[candidate]["visual_mm"] >= 0.1
                     for r in group
                 )
                 self.assertEqual(active, s["active"])
@@ -124,10 +159,10 @@ class TestVisit(unittest.TestCase):
                     )
                 gates = {
                     "active": active >= 36,
-                    "no_misses": not np.any(times["live"] == 7350),
+                    "no_misses": not np.any(times[candidate] == 7350),
                 }
                 for arm in ("spring", "stored"):
-                    delta = times[arm] - times["live"]
+                    delta = times[arm] - times[candidate]
                     clusters = np.array(
                         [np.mean(delta[5 * i : 5 * i + 5]) for i in range(8)]
                     )
@@ -140,38 +175,39 @@ class TestVisit(unittest.TestCase):
                     gates[arm + "_timing"] = bool(
                         ci[0] > 0
                         and sum(clusters > 0) >= 6
-                        and np.mean(times["live"]) <= 0.8 * np.mean(times[arm])
+                        and np.mean(times[candidate]) <= 0.8 * np.mean(times[arm])
                     )
                     gates[arm + "_contact"] = bool(
-                        np.mean(values("live", "mae_n"))
+                        np.mean(values(candidate, "mae_n"))
                         <= np.mean(values(arm, "mae_n")) + 0.005
-                        and np.percentile(values("live", "axial_peak_n"), 95)
+                        and np.percentile(values(candidate, "axial_peak_n"), 95)
                         <= np.percentile(values(arm, "axial_peak_n"), 95) + 0.15
-                        and sum(values("live", "loss_ms") > 0)
+                        and sum(values(candidate, "loss_ms") > 0)
                         <= sum(values(arm, "loss_ms") > 0) + 2
                     )
                 self.assertEqual(gates, s["checks"])
                 if name in ("clean", "constant", "early", "ramp"):
                     passes.extend(gates.values())
-        self.assertEqual(all(passes), self.check["summary"]["pass"])
+        self.assertEqual(all(passes), data["summary"]["pass"])
 
     def test_frame_time_alignment(self):
-        data = load("first-visit/trace")
+        self.check_frames(load("first-visit/trace"), self.check, "live")
+        self.check_frames(load("first-visit/guarded-trace"), self.followup, "guarded")
+
+    def check_frames(self, data, results, candidate):
         self.assertEqual(
             (data["period"], data["delay"], data["rows"], data["cols"]),
             (40, 80, 37, 27),
         )
         sel = {
-            r["source"]: r
-            for r in self.check["records"]
-            if r["scene"] == r["site"] == 0
+            r["source"]: r for r in results["records"] if r["scene"] == r["site"] == 0
         }
         self.assertCountEqual(
             [(t["source"], t["group"]) for t in data["traces"]],
             [(k, g) for k, v in sel.items() for g in v["groups"]],
         )
         for t in data["traces"]:
-            live = sel[t["source"]]["groups"][t["group"]]["live"]
+            live = sel[t["source"]]["groups"][t["group"]][candidate]
             self.assertEqual(
                 (t["seed"], t["touch"]), (live["seed"], 2650 + live["touch_ms"])
             )
